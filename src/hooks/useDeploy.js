@@ -37,6 +37,22 @@ function getMime(filename) {
   return MIME_MAP[ext] || 'application/octet-stream'
 }
 
+function normalizeDeployPath(path) {
+  const value = String(path || '').replace(/\\/g, '/')
+  if (!value || value.startsWith('/') || value.includes('\0') || /^[a-zA-Z]:\//.test(value)) {
+    throw new Error(`Unsafe deployment path: ${path}`)
+  }
+
+  const segments = value.split('/')
+  if (segments.includes('..')) {
+    throw new Error(`Deployment path cannot contain "..": ${path}`)
+  }
+
+  const cleanPath = segments.filter((segment) => segment && segment !== '.').join('/')
+  if (!cleanPath) throw new Error(`Invalid deployment path: ${path}`)
+  return cleanPath
+}
+
 function generateSlug(name) {
   // Ensure we don't have spaces or special chars in the slug
   return (
@@ -61,12 +77,18 @@ export function useDeploy(userId, onSuccess) {
     error: null,
   })
 
-  const log = (msg, type = 'info') =>
-    setState((s) => ({ ...s, log: [...s.log, { msg, type, ts: Date.now() }] }))
-
   const deploy = useCallback(
     async (input, siteName, renameTarget = null) => {
       setState({ phase: 'reading', progress: 0, log: [], deployUrl: null, error: null })
+
+      // Keep a local copy so the deployment record does not depend on a stale
+      // React state closure while files are being uploaded.
+      const logEntries = []
+      const log = (msg, type = 'info') => {
+        const entry = { msg, type, ts: Date.now() }
+        logEntries.push(entry)
+        setState((s) => ({ ...s, log: [...s.log, entry] }))
+      }
 
       try {
         let entries = []
@@ -78,7 +100,9 @@ export function useDeploy(userId, onSuccess) {
           log('Reading zip file...', 'info')
           const zip = await JSZip.loadAsync(input)
           zip.forEach((relativePath, zipEntry) => {
-            if (!zipEntry.dir) entries.push({ relativePath, zipEntry })
+            if (!zipEntry.dir) {
+              entries.push({ relativePath: normalizeDeployPath(relativePath), zipEntry })
+            }
           })
         } else {
           // Handle FileList, Array of Files, or single File
@@ -87,7 +111,7 @@ export function useDeploy(userId, onSuccess) {
           for (const f of files) {
             // Use webkitRelativePath if available, otherwise just the name
             const path = f.webkitRelativePath || f.name
-            entries.push({ relativePath: path, file: f })
+            entries.push({ relativePath: normalizeDeployPath(path), file: f })
           }
         }
 
@@ -172,16 +196,15 @@ export function useDeploy(userId, onSuccess) {
 
         const deployUrl = getPublicUrl(slug)
         log('Finalizing deployment...', 'info')
+        log(`Deploy live at: ${deployUrl}`, 'success')
 
         // 6. Update records
         await updateDeployment(deployment.id, {
           status: 'published',
           deploy_url: deployUrl,
-          log: state.log.map((l) => l.msg),
+          log: logEntries.map((l) => l.msg),
         })
         await updateSiteStatus(site.id, 'published', deployUrl)
-
-        log(`Deploy live at: ${deployUrl}`, 'success')
 
         setState((s) => ({ ...s, phase: 'done', deployUrl, progress: 100 }))
         onSuccess?.()

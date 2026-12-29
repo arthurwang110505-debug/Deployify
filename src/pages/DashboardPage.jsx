@@ -16,6 +16,7 @@ export default function DashboardPage() {
   const [search, setSearch] = useState('')
   const [githubModal, setGithubModal] = useState(false)
   const [buildingRepo, setBuildingRepo] = useState(null)
+  const [detailInitialTab, setDetailInitialTab] = useState('info')
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768)
 
   useEffect(() => {
@@ -139,7 +140,10 @@ export default function DashboardPage() {
               key={site.id}
               site={site}
               onDelete={() => handleDelete(site)}
-              onClick={() => setSelectedSite(site)}
+              onClick={() => {
+                setDetailInitialTab('info')
+                setSelectedSite(site)
+              }}
               selected={selectedSite?.id === site.id}
             />
           ))}
@@ -149,7 +153,9 @@ export default function DashboardPage() {
       {/* Selected site detail */}
       {selectedSite && (
         <SiteDetailPanel
+          key={selectedSite.id}
           site={selectedSite}
+          initialTab={detailInitialTab}
           onClose={() => setSelectedSite(null)}
           onDelete={() => handleDelete(selectedSite)}
           onRedeploy={() => { setSelectedSite(null); setDeployModal(true) }}
@@ -216,6 +222,7 @@ export default function DashboardPage() {
               }
 
               setSites(prev => [data, ...prev])
+              setDetailInitialTab('git')
               setSelectedSite(data)
             } catch (err) {
               addToast(err.message, 'error')
@@ -231,8 +238,6 @@ export default function DashboardPage() {
           onFinish={() => {
             setBuildingRepo(null);
             fetchSites();
-            setSettingsModal(true);
-            setTab('git');
             addToast('Repository connected! Follow the steps to enable automatic deployments.', 'success');
           }}
         />
@@ -334,10 +339,10 @@ function SiteCard({ site, onDelete, onClick, selected }) {
 }
 
 // ─── Site Detail Panel ────────────────────────────────────────────────────────
-function SiteDetailPanel({ site, onClose, onDelete, onRedeploy }) {
+function SiteDetailPanel({ site, onClose, onDelete, onRedeploy, initialTab = 'info' }) {
   const { user } = useAuth()
   const { addToast } = useToast()
-  const [tab, setTab] = useState('info') // info | logs | domains
+  const [tab, setTab] = useState(initialTab) // info | logs | domains | git
   const deploys = site.deployments || []
 
   const [newDomain, setNewDomain] = useState('')
