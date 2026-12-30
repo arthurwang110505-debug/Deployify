@@ -1,324 +1,242 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { useAuth } from '../hooks/useAuth'
 import PublicLayout from '../components/PublicLayout'
+import '../landing.css'
+
+const steps = [
+  {
+    number: '01',
+    icon: UploadIcon,
+    title: 'Upload your files',
+    text: 'Drop in a folder or a ZIP archive. Your project stays in the browser until you are ready to deploy.',
+  },
+  {
+    number: '02',
+    icon: RocketIcon,
+    title: 'Deploy your project',
+    text: 'Use the dashboard for a guided flow, or bring Deployify into your terminal with the CLI.',
+  },
+  {
+    number: '03',
+    icon: GlobeIcon,
+    title: 'Share your site',
+    text: 'Get your site onto the web and keep its deployment details close at hand.',
+  },
+]
+
+const features = [
+  {
+    icon: LayoutIcon,
+    title: 'A workspace that gets out of the way',
+    text: 'Keep your sites, deployments, and settings together so you can pick up where you left off.',
+    visual: 'sites',
+    className: 'landing-feature-large',
+  },
+  {
+    icon: TerminalIcon,
+    title: 'CLI friendly',
+    text: 'Prefer your terminal? Keep Deployify in your existing command-line workflow.',
+    visual: 'terminal',
+    className: 'landing-feature-medium',
+  },
+  {
+    icon: HistoryIcon,
+    title: 'Deployment history',
+    text: 'Scan previous deploys and their statuses without digging through logs.',
+    className: 'landing-feature-small',
+  },
+  {
+    icon: FolderIcon,
+    title: 'Projects, organized',
+    text: 'Give every idea its own place in your dashboard.',
+    className: 'landing-feature-small',
+  },
+  {
+    icon: ShieldIcon,
+    title: 'Settings in one place',
+    text: 'Manage site details and domain settings from the same workspace.',
+    className: 'landing-feature-small',
+  },
+]
 
 export default function HomePage() {
   const { user, loading } = useAuth()
-  const isMobile = window.innerWidth <= 768
-  
+
   if (!loading && user) {
     return <Navigate to="/dashboard" replace />
   }
 
   return (
     <PublicLayout>
-      <div style={{ background: 'var(--bg)', color: 'var(--text)', overflowX: 'hidden' }}>
+      <div className="landing-page">
         <Helmet>
-          <title>Deployify — The Next-Gen Web Hosting Platform</title>
-          <meta name="description" content="Deploy your web apps in seconds with our high-performance frontend platform and global edge network." />
-          <link rel="canonical" href="https://deployify-wheat.vercel.app/" />
-          <script type="application/ld+json">
-            {JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "WebApplication",
-              "name": "Deployify",
-              "url": "https://deployify-wheat.vercel.app",
-              "applicationCategory": "DeveloperApplication",
-              "operatingSystem": "Web",
-              "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
-            })}
-          </script>
+          <title>Deployify — Static sites, ready to ship</title>
+          <meta
+            name="description"
+            content="Upload a folder or ZIP, deploy from your dashboard or CLI, and keep your static sites organized in one place."
+          />
+          <meta property="og:title" content="Deployify — Static sites, ready to ship" />
+          <meta
+            property="og:description"
+            content="A simpler home for your next static site. Upload, deploy, and share."
+          />
+          <meta property="og:type" content="website" />
         </Helmet>
 
-        {/* Hero Section */}
-        <section style={{ 
-          padding: isMobile ? '80px 0 60px' : '140px 0 100px', 
-          background: 'radial-gradient(circle at 50% -20%, var(--accent-dim) 0%, transparent 50%)',
-          position: 'relative',
-          overflow: 'hidden'
-        }}>
-          <div className="section-container" style={{ 
-            display: 'grid', 
-            gridTemplateColumns: isMobile ? '1fr' : 'minmax(0, 1.2fr) minmax(0, 1fr)', 
-            gap: isMobile ? 40 : 60, 
-            alignItems: 'center' 
-          }}>
-            <div className="fade-up" style={{ textAlign: isMobile ? 'center' : 'left' }}>
-              <div style={{ 
-                display: 'inline-flex', alignItems: 'center', gap: 8, 
-                padding: '6px 12px', background: 'var(--bg3)', 
-                borderRadius: 20, border: '1px solid var(--border)',
-                marginBottom: 24, fontSize: 12, fontWeight: 600, color: 'var(--accent)'
-              }}>
-                <span style={{ display: 'inline-block', width: 6, height: 6, background: 'var(--accent)', borderRadius: '50%', animation: 'pulse 2s infinite' }} />
-                CLI v1.0.3 is now live
+        <section className="landing-hero">
+          <div className="landing-hero-grid" aria-hidden="true" />
+          <div className="landing-hero-glow" aria-hidden="true" />
+          <div className="section-container landing-hero-inner">
+            <div className="landing-hero-copy">
+              <div className="landing-eyebrow">
+                <span className="landing-eyebrow-dot" />
+                Static site deployment, simplified
               </div>
-              <h1 style={{ 
-                fontSize: isMobile ? 42 : 'clamp(40px, 6vw, 84px)', 
-                fontWeight: 900, 
-                lineHeight: 1.05, 
-                letterSpacing: '-0.04em',
-                marginBottom: 24
-              }}>
-                Ship at the speed of <span className="text-gradient">thought.</span>
+              <h1>
+                Your next site.
+                <br />
+                <span className="landing-gradient-text">Ready to ship.</span>
               </h1>
-              <p style={{ 
-                fontSize: isMobile ? 18 : 22, 
-                color: 'var(--text2)', 
-                lineHeight: 1.6, 
-                marginBottom: 40,
-                maxWidth: isMobile ? '100%' : 540,
-                margin: isMobile ? '0 auto 40px' : '0 0 40px 0'
-              }}>
-                The high-performance platform for static hosting. <br className="hide-mobile" />
-                Deploy globally in <span style={{ color: 'var(--text)' }}>24ms</span> with zero configuration.
+              <p className="landing-hero-description">
+                Upload a folder or ZIP, deploy from your dashboard or CLI, and keep every project in one calm workspace.
               </p>
-              <div style={{ 
-                display: 'flex', 
-                flexDirection: isMobile ? 'column' : 'row',
-                justifyContent: isMobile ? 'center' : 'flex-start', 
-                gap: 16 
-              }}>
-                <Link to="/auth" className="btn-primary" style={{ padding: '16px 36px', fontSize: 17, justifyContent: 'center' }}>
-                  Start Deploying
+              <div className="landing-actions">
+                <Link to="/auth" className="landing-button landing-button-primary">
+                  Start deploying
+                  <ArrowUpRightIcon size={17} />
                 </Link>
-                <Link to="/docs" className="btn-secondary" style={{ padding: '16px 36px', fontSize: 17, justifyContent: 'center' }}>
-                  Read Documentation
-                </Link>
+                <a href="#how-it-works" className="landing-button landing-button-secondary">
+                  See how it works
+                  <span aria-hidden="true">↓</span>
+                </a>
+              </div>
+              <div className="landing-hero-meta">
+                <span><CheckIcon size={14} /> No terminal required</span>
+                <span><CheckIcon size={14} /> Browser + CLI</span>
               </div>
             </div>
 
-            <div className="fade-up-2" style={{ position: 'relative', maxWidth: isMobile ? '100%' : 1000, margin: '0 auto' }}>
-              {/* Background Glow Effect */}
-              <div style={{ 
-                position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-                width: isMobile ? '100%' : '120%', height: isMobile ? '100%' : '120%', 
-                background: 'radial-gradient(circle, var(--accent-dim) 0%, transparent 70%)',
-                opacity: 0.5, zIndex: -1, filter: 'blur(60px)'
-              }} />
-
-              <div className="animate-float" style={{
-                background: 'var(--bg2)',
-                borderRadius: isMobile ? 16 : 24,
-                padding: '1px',
-                border: '1px solid var(--border)',
-                boxShadow: '0 40px 100px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.05)',
-                overflow: 'hidden',
-                position: 'relative'
-              }}>
-                {/* Window Header */}
-                <div style={{ 
-                  height: isMobile ? 32 : 40, background: 'var(--bg3)', borderBottom: '1px solid var(--border)', 
-                  display: 'flex', alignItems: 'center', padding: '0 16px', gap: 8 
-                }}>
-                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#ff5f56' }} />
-                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#ffbd2e' }} />
-                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#27c93f' }} />
-                  <div style={{ flex: 1, textAlign: 'center', fontSize: isMobile ? 10 : 11, color: 'var(--text3)', fontWeight: 600, marginRight: 42 }}>
-                    deployify.app — Dashboard
-                  </div>
-                </div>
-
-                {/* Main Image */}
-                <img 
-                  src="/hero_terminal_mockup.png" 
-                  alt="Deployify Terminal Interface" 
-                  style={{ width: '100%', display: 'block', height: 'auto' }}
-                />
+            <div className="landing-hero-visual">
+              <div className="landing-visual-glow" aria-hidden="true" />
+              <DeploymentPreview />
+              <div className="landing-floating-card landing-floating-card-one" aria-hidden="true">
+                <span className="landing-floating-icon"><CheckIcon size={15} /></span>
+                <span><small>Deployment</small><strong>Ready to share</strong></span>
+              </div>
+              <div className="landing-floating-card landing-floating-card-two" aria-hidden="true">
+                <span className="landing-floating-icon landing-floating-icon-blue"><GlobeIcon size={15} /></span>
+                <span><small>Your project</small><strong>One clear workspace</strong></span>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Features Grid */}
-        <section style={{ padding: isMobile ? '60px 0' : '100px 0', borderTop: '1px solid var(--border)' }}>
-          <div className="section-container">
-            <div style={{ textAlign: 'center', marginBottom: 64 }}>
-              <h2 style={{ fontSize: isMobile ? 28 : 40, fontWeight: 800, marginBottom: 16 }}>Everything you need to ship.</h2>
-              <p style={{ color: 'var(--text2)', fontSize: 16 }}>Experience the fastest workflow on the planet.</p>
-            </div>
-
-            <div style={{ 
-              display: 'grid', 
-              gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', 
-              gap: 24 
-            }}>
-              {[
-                { title: 'Global Edge Network', desc: 'Your apps are always close to your users, delivered from the edge.', icon: '🌍' },
-                { title: 'Instant Rollbacks', desc: 'Made a mistake? Revert to any previous version in one click.', icon: '🔙' },
-                { title: 'Git-based Workflow', desc: 'Connect your GitHub repo and we take care of the rest.', icon: '🌿' },
-                { title: 'Custom Domains', desc: 'Automatic SSL and easy DNS management for all your domains.', icon: '🔗' },
-                { title: 'Real-time Analytics', desc: 'Track your traffic and performance in real-time with insights.', icon: '📊' },
-                { title: 'Team Collaboration', desc: 'Invite your teammates and work together on projects.', icon: '👥' },
-              ].map((f, i) => (
-                <div key={i} className="glass card-hover" style={{ padding: 32, borderRadius: 24 }}>
-                  <div style={{ fontSize: 32, marginBottom: 20 }}>{f.icon}</div>
-                  <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 12 }}>{f.title}</h3>
-                  <p style={{ color: 'var(--text2)', fontSize: 14, lineHeight: 1.6 }}>{f.desc}</p>
-                </div>
-              ))}
+        <div className="landing-proof">
+          <div className="section-container landing-proof-inner">
+            <span className="landing-proof-label">One workflow. Every static site.</span>
+            <div className="landing-proof-items">
+              <span>Folder upload</span>
+              <span>ZIP upload</span>
+              <span>CLI ready</span>
+              <span>Project history</span>
             </div>
           </div>
-        </section>
-
-        {/* Animated Social Proof */}
-        <section style={{ padding: '60px 0', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', background: 'rgba(255,255,255,0.01)', overflow: 'hidden' }}>
-          <div style={{ fontSize: 11, color: 'var(--text3)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.2em', marginBottom: 40, textAlign: 'center' }}>
-            Powering the next generation of web builders
-          </div>
-          <div className="animate-marquee">
-            {[...Array(2)].map((_, group) => (
-              <div key={group} style={{ display: 'flex', alignItems: 'center', gap: 80, paddingRight: 80 }}>
-                {['LOGOTYPE', 'STACK', 'ORBIT', 'PULSE', 'NEXUS', 'PRISM', 'QUANTUM', 'VERTEX'].map((l, i) => (
-                  <span key={i} style={{ fontSize: 24, fontWeight: 900, color: 'var(--text2)', opacity: 0.4, letterSpacing: '0.1em' }}>{l}</span>
-                ))}
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Features Grid */}
-        <section id="features" style={{ padding: isMobile ? '60px 0' : '120px 0' }}>
-          <div className="section-container">
-            <div style={{ textAlign: 'center', marginBottom: isMobile ? 40 : 80 }} className="fade-up">
-              <h2 style={{ fontSize: isMobile ? 28 : 48, fontWeight: 900, marginBottom: 16, letterSpacing: '-0.02em' }}>Everything you need to ship.</h2>
-              <p style={{ color: 'var(--text2)', fontSize: isMobile ? 16 : 19 }}>Powering your sites with high-performance infrastructure.</p>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fit, minmax(280px, 1fr))', gap: 24 }}>
-              {[
-                { title: 'Global Edge Network', desc: 'Your content is distributed across our worldwide storage nodes for sub-millisecond delivery.', icon: <GlobeIcon /> },
-                { title: 'CLI First Workflow', desc: 'Deploy entire directories with a single command. Built for developers who love the terminal.', icon: <TerminalIcon /> },
-                { title: 'GitHub Integration', desc: 'Connect your repositories and deploy instantly without leaving your workflow.', icon: <GithubIcon /> },
-                { title: 'Free SSL Certificates', desc: "Every site gets automatic SSL encryption via Let's Encrypt. Secure by default.", icon: <ShieldIcon /> },
-                { title: 'Instant Rollbacks', desc: 'Mistake? No problem. Revert to any previous deployment with a single click.', icon: <HistoryIcon /> },
-                { title: 'Real-time Analytics', desc: 'Monitor your site traffic with our built-in, privacy-friendly analytics engine.', icon: <BarChartIcon /> }
-              ].map((f, i) => (
-                <div key={i} className="glass card-hover fade-up" style={{ padding: isMobile ? 24 : 40, borderRadius: 24, border: '1px solid var(--border)' }}>
-                  <div style={{ color: 'var(--accent)', marginBottom: 24 }}>{f.icon}</div>
-                  <h3 style={{ fontSize: isMobile ? 16 : 20, fontWeight: 700, marginBottom: 12 }}>{f.title}</h3>
-                  <p style={{ color: 'var(--text2)', lineHeight: 1.6, fontSize: 15 }}>{f.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Dashboard Analytics Showcase */}
-        <section style={{ padding: isMobile ? '60px 0' : '120px 0', background: 'var(--bg2)', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
-          <div className="section-container" style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1.1fr 1fr', gap: isMobile ? 40 : 100, alignItems: 'center' }}>
-            <div className="fade-up">
-              <img 
-                src="/analytics_mockup.png" 
-                alt="Deployify Analytics Dashboard showing traffic charts and performance metrics" 
-                loading="lazy"
-                style={{ width: '100%', borderRadius: isMobile ? 16 : 24, boxShadow: '0 40px 80px rgba(0,0,0,0.4)', border: '1px solid var(--border2)' }} 
-              />
-            </div>
-            <div className="fade-up-2">
-              <h2 className="text-gradient" style={{ fontSize: isMobile ? 28 : 48, fontWeight: 900, marginBottom: 24, letterSpacing: '-0.02em' }}>Insight at your fingertips.</h2>
-              <p style={{ color: 'var(--text2)', fontSize: isMobile ? 16 : 19, lineHeight: 1.8, marginBottom: 32 }}>
-                All your analytics. Zero third-party tracking. Understand your traffic, monitor edge latency, and stay GDPR-compliant — without leaving the dashboard.
-              </p>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 32 }}>
-                <div>
-                  <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--accent)', marginBottom: 8 }}>24ms</div>
-                  <div style={{ fontSize: 13, color: 'var(--text3)', fontWeight: 600 }}>AVG RESPONSE TIME</div>
-                </div>
-                <div>
-                  <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--accent)', marginBottom: 8 }}>99.99%</div>
-                  <div style={{ fontSize: 13, color: 'var(--text3)', fontWeight: 600 }}>EDGE AVAILABILITY</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-      {/* Testimonials Marquee */}
-      <section style={{ padding: '120px 0', overflow: 'hidden' }}>
-        <div className="section-container" style={{ textAlign: 'center', marginBottom: 64 }}>
-          <h2 className="text-gradient" style={{ fontSize: 40, fontWeight: 900, marginBottom: 16 }}>Loved by developers worldwide.</h2>
-          <p style={{ color: 'var(--text2)', fontSize: 18 }}>Joining thousands of creators shipping faster with Deployify.</p>
         </div>
-        
-        <div className="animate-marquee" style={{ animationDuration: '60s' }}>
-          {[...Array(2)].map((_, group) => (
-            <div key={group} style={{ display: 'flex', gap: 32, paddingRight: 32 }}>
-              {[
-                { name: 'Sarah Chen', role: 'Lead Frontend', text: 'Deployify is exactly what I was looking for. No fluff, just fast.', color: '#3dffc0' },
-                { name: 'Alex Rivera', role: 'Fullstack Dev', text: 'The CLI is a game changer. One command and it is live.', color: '#5b9bff' },
-                { name: 'Marcus Holm', role: 'Designer', text: 'Cleanest dashboard I have ever used. Finally, a tool that respects DX.', color: '#ffc84a' },
-                { name: 'Elena Vance', role: 'CTO @ Nexus', text: 'Our build times dropped by 70% after switching to Deployify Edge.', color: '#ff5b5b' },
-                { name: 'David Kim', role: 'Indie Hacker', text: 'Pricing is transparent and performance is unbeatable. 10/10.', color: '#3dffc0' }
-              ].map((t, i) => (
-                <div key={i} className="glass" style={{ width: 420, padding: 40, borderRadius: 32, border: '1px solid var(--border)' }}>
-                  <p style={{ fontSize: 17, color: 'var(--text2)', lineHeight: 1.7, marginBottom: 32 }}>"{t.text}"</p>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                    <div style={{ width: 48, height: 48, borderRadius: '50%', background: t.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, color: '#000', fontSize: 18 }}>{t.name[0]}</div>
-                    <div style={{ textAlign: 'left' }}>
-                      <div style={{ fontSize: 16, fontWeight: 700 }}>{t.name}</div>
-                      <div style={{ fontSize: 13, color: 'var(--text3)' }}>{t.role}</div>
+
+        <section className="landing-section" id="how-it-works">
+          <div className="section-container">
+            <div className="landing-section-heading landing-section-heading-center">
+              <span className="landing-kicker">The workflow</span>
+              <h2>Less setup. More shipping.</h2>
+              <p>A simple path from your files to a shareable site.</p>
+            </div>
+            <div className="landing-steps-grid">
+              {steps.map((step) => {
+                const Icon = step.icon
+                return (
+                  <article className="landing-step-card" key={step.number}>
+                    <div className="landing-step-topline">
+                      <span className="landing-step-number">{step.number}</span>
+                      <span className="landing-step-icon"><Icon size={20} /></span>
                     </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-      </section>
-
-        {/* Pricing Section */}
-        <section id="pricing" style={{ padding: isMobile ? '60px 0' : '120px 0', borderTop: '1px solid var(--border)' }}>
-          <div className="section-container">
-            <div style={{ textAlign: 'center', marginBottom: isMobile ? 40 : 80 }}>
-              <h2 style={{ fontSize: isMobile ? 28 : 48, fontWeight: 900, marginBottom: 16 }}>Simple, predictable pricing.</h2>
-              <p style={{ color: 'var(--text2)', fontSize: isMobile ? 16 : 19 }}>Scale from side projects to enterprise organizations.</p>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fit, minmax(280px, 1fr))', gap: 32 }}>
-              {[
-                { name: 'Starter', price: '$0', desc: 'Perfect for hobbyists.', features: ['3 Active Sites', '1GB Storage', 'Standard Edge Network', 'Community Support'] },
-                { name: 'Pro', price: '$19', desc: 'For professional developers.', features: ['Unlimited Sites', '10GB Storage', 'Priority Edge Routing', 'Advanced Analytics', 'Custom Domains'], active: true },
-                { name: 'Enterprise', price: 'Custom', desc: 'For large organizations.', features: ['Dedicated Support', 'Custom SLA', 'SSO/SAML Integration', 'Unlimited Team Members'] }
-              ].map((p, i) => (
-                <div key={i} className="glass" style={{ 
-                  padding: isMobile ? 32 : 48, borderRadius: 32, 
-                  border: p.active ? '1px solid var(--accent)' : '1px solid var(--border)',
-                  background: p.active ? 'var(--accent-dim2)' : 'transparent',
-                  position: 'relative'
-                }}>
-                  {p.active && <div style={{ position: 'absolute', top: 20, right: 20, background: 'var(--accent)', color: '#000', fontSize: 11, fontWeight: 800, padding: '4px 10px', borderRadius: 20 }}>MOST POPULAR</div>}
-                  <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 12 }}>{p.name}</div>
-                  <div style={{ fontSize: 48, fontWeight: 900, marginBottom: 12 }}>{p.price}<span style={{ fontSize: 16, color: 'var(--text3)', fontWeight: 500 }}>{p.price !== 'Custom' && '/mo'}</span></div>
-                  <p style={{ color: 'var(--text3)', marginBottom: 40, fontSize: 15 }}>{p.desc}</p>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginBottom: 48 }}>
-                    {p.features.map((f, j) => (
-                      <div key={j} style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 14, color: 'var(--text2)' }}>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                        {f}
-                      </div>
-                    ))}
-                  </div>
-                  <Link to="/auth" className={p.active ? 'btn-primary' : 'btn-secondary'} style={{ width: '100%', textAlign: 'center', display: 'block', padding: '14px' }}>
-                    {p.name === 'Enterprise' ? 'Contact Sales' : p.name === 'Starter' ? 'Start Free — No Credit Card' : 'Get Started'}
-                  </Link>
-                </div>
-              ))}
+                    <h3>{step.title}</h3>
+                    <p>{step.text}</p>
+                  </article>
+                )
+              })}
             </div>
           </div>
         </section>
 
-        {/* Final CTA */}
-        <section style={{ padding: isMobile ? '60px 0' : '120px 0' }}>
-          <div className="section-container" style={{ textAlign: 'center' }}>
-            <div className="glass" style={{ padding: isMobile ? '60px 24px' : '100px 40px', borderRadius: isMobile ? 32 : 48, background: 'linear-gradient(135deg, var(--bg3) 0%, var(--bg) 100%)', border: '1px solid var(--border)' }}>
-              <h2 style={{ fontSize: isMobile ? 28 : 48, fontWeight: 900, marginBottom: 24, letterSpacing: '-0.03em' }}>Ready to ship your next big idea?</h2>
-              <p style={{ color: 'var(--text2)', fontSize: isMobile ? 16 : 20, marginBottom: 48, maxWidth: 600, margin: '0 auto 48px', lineHeight: 1.6 }}>
-                Join the future of deployment. Simple, fast, and secure hosting for every developer.
-              </p>
-              <Link to="/auth" className="btn-primary" style={{ padding: isMobile ? '14px 32px' : '18px 48px', fontSize: isMobile ? 16 : 18 }}>
-                Start Deploying Free
-              </Link>
+        <section className="landing-section landing-section-alt" id="features">
+          <div className="section-container">
+            <div className="landing-section-heading">
+              <span className="landing-kicker">The workspace</span>
+              <h2>Everything you need. Nothing you don&apos;t.</h2>
+              <p>A focused set of tools for taking static projects from idea to online.</p>
+            </div>
+            <div className="landing-features-grid">
+              {features.map((feature) => {
+                const Icon = feature.icon
+                return (
+                  <article className={`landing-feature-card ${feature.className}`} key={feature.title}>
+                    <div className="landing-feature-icon"><Icon size={21} /></div>
+                    <h3>{feature.title}</h3>
+                    <p>{feature.text}</p>
+                    {feature.visual === 'sites' && <MiniSitesPreview />}
+                    {feature.visual === 'terminal' && (
+                      <code className="landing-terminal-chip">npx deployify-cli-official deploy</code>
+                    )}
+                  </article>
+                )
+              })}
+            </div>
+          </div>
+        </section>
+
+        <section className="landing-section">
+          <div className="section-container">
+            <div className="landing-section-heading landing-section-heading-center">
+              <span className="landing-kicker">Choose your pace</span>
+              <h2>Two ways to deploy.</h2>
+              <p>Click through a project or keep your workflow in the terminal.</p>
+            </div>
+            <div className="landing-ways-grid">
+              <article className="landing-way-card">
+                <span className="landing-way-label">For quick ships</span>
+                <div className="landing-way-icon"><LayoutIcon size={23} /></div>
+                <h3>Dashboard</h3>
+                <p>Upload a folder or ZIP and deploy without leaving your browser.</p>
+                <Link to="/auth" className="landing-text-link">Open your dashboard <ArrowUpRightIcon size={15} /></Link>
+              </article>
+              <article className="landing-way-card landing-way-card-dark">
+                <span className="landing-way-label">For your terminal</span>
+                <div className="landing-way-icon"><TerminalIcon size={23} /></div>
+                <h3>CLI</h3>
+                <p>Keep Deployify in your existing command-line workflow.</p>
+                <code className="landing-way-code">deployify deploy</code>
+                <Link to="/docs" className="landing-text-link">Read the CLI guide <ArrowUpRightIcon size={15} /></Link>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section className="landing-cta-section">
+          <div className="section-container">
+            <div className="landing-cta">
+              <div className="landing-cta-copy">
+                <span className="landing-kicker">Ready when you are</span>
+                <h2>Make your next static site feel effortless.</h2>
+                <p>Start with your files. We&apos;ll help you get them online.</p>
+              </div>
+              <div className="landing-cta-actions">
+                <Link to="/auth" className="landing-button landing-button-primary">
+                  Get started <ArrowUpRightIcon size={17} />
+                </Link>
+                <Link to="/docs" className="landing-button landing-button-secondary">Read the docs</Link>
+              </div>
             </div>
           </div>
         </section>
@@ -327,21 +245,112 @@ export default function HomePage() {
   )
 }
 
-function GlobeIcon() {
-  return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+function DeploymentPreview() {
+  return (
+    <div className="landing-mockup" role="group" aria-label="Illustrative Deployify deployment dashboard">
+      <div className="landing-mockup-chrome">
+        <div className="landing-window-dots" aria-hidden="true"><span /><span /><span /></div>
+        <span className="landing-mockup-title">Deployify / New deployment</span>
+        <span className="landing-mockup-preview-label">Preview</span>
+      </div>
+      <div className="landing-mockup-layout">
+        <aside className="landing-mockup-sidebar" aria-hidden="true">
+          <span className="landing-mockup-side-logo"><RocketIcon size={16} /></span>
+          <span className="landing-mockup-side-icon landing-mockup-side-icon-active"><LayoutIcon size={16} /></span>
+          <span className="landing-mockup-side-icon"><HistoryIcon size={16} /></span>
+          <span className="landing-mockup-side-icon"><SettingsIcon size={16} /></span>
+        </aside>
+        <div className="landing-mockup-content">
+          <div className="landing-mockup-heading">
+            <div><span className="landing-mockup-kicker">NEW PROJECT</span><h3>Ship your static site</h3></div>
+            <span className="landing-mockup-avatar">D</span>
+          </div>
+          <div className="landing-upload-card">
+            <span className="landing-upload-icon"><UploadIcon size={20} /></span>
+            <span className="landing-upload-copy"><strong>Drop your project here</strong><small>Folder or .zip archive</small></span>
+            <span className="landing-upload-browse">Browse</span>
+          </div>
+          <div className="landing-file-row">
+            <span className="landing-file-icon"><FileIcon size={15} /></span>
+            <span>index.html</span>
+            <span className="landing-file-status">Ready</span>
+          </div>
+          <div className="landing-deploy-status">
+            <span><span className="landing-live-dot" /> Deploying project</span>
+            <span className="landing-deploy-percent">72%</span>
+          </div>
+          <div className="landing-progress-track" aria-hidden="true"><span /></div>
+          <div className="landing-mockup-footer">
+            <span>Static assets</span>
+            <span className="landing-live-link">Live URL <ArrowUpRightIcon size={13} /></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
 }
-function TerminalIcon() {
-  return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+
+function MiniSitesPreview() {
+  return (
+    <div className="landing-mini-sites" aria-hidden="true">
+      <div className="landing-mini-site-row">
+        <span className="landing-mini-site-icon"><GlobeIcon size={14} /></span>
+        <span>your-site</span>
+        <span className="landing-mini-status">Ready</span>
+      </div>
+      <div className="landing-mini-site-row">
+        <span className="landing-mini-site-icon"><FolderIcon size={14} /></span>
+        <span>portfolio</span>
+        <span className="landing-mini-status landing-mini-status-muted">Draft</span>
+      </div>
+    </div>
+  )
 }
-function GithubIcon() {
-  return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
+
+function ArrowUpRightIcon({ size = 18 }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7" /><path d="M7 7h10v10" /></svg>
 }
-function ShieldIcon() {
-  return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+
+function CheckIcon({ size = 18 }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
 }
-function HistoryIcon() {
-  return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline><path d="M3.3 7a9 9 0 1 1-1 4.9"></path><polyline points="1 7 5 7 5 3"></polyline></svg>
+
+function UploadIcon({ size = 18 }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" /></svg>
 }
-function BarChartIcon() {
-  return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+
+function RocketIcon({ size = 18 }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09Z" /><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.87 12.87 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2Z" /><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" /><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /></svg>
+}
+
+function GlobeIcon({ size = 18 }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
+}
+
+function LayoutIcon({ size = 18 }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg>
+}
+
+function TerminalIcon({ size = 18 }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" /></svg>
+}
+
+function HistoryIcon({ size = 18 }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l3 2" /></svg>
+}
+
+function FolderIcon({ size = 18 }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" /></svg>
+}
+
+function ShieldIcon({ size = 18 }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /><path d="m9 12 2 2 4-4" /></svg>
+}
+
+function SettingsIcon({ size = 18 }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" /></svg>
+}
+
+function FileIcon({ size = 18 }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" /><path d="M14 2v6h6M8 13h8M8 17h6" /></svg>
 }
