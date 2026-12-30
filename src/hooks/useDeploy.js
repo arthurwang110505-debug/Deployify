@@ -37,6 +37,13 @@ function getMime(filename) {
   return MIME_MAP[ext] || 'application/octet-stream'
 }
 
+export function isZipFile(file) {
+  if (!file) return false
+  const name = String(file.name || '').toLowerCase()
+  const type = String(file.type || '').toLowerCase()
+  return name.endsWith('.zip') || type === 'application/zip' || type === 'application/x-zip-compressed'
+}
+
 function normalizeDeployPath(path) {
   const value = String(path || '').replace(/\\/g, '/')
   if (!value || value.startsWith('/') || value.includes('\0') || /^[a-zA-Z]:\//.test(value)) {
@@ -93,20 +100,20 @@ export function useDeploy(userId, onSuccess) {
       try {
         let entries = []
         let isZip = false
+        const files = input instanceof File ? [input] : Array.from(input)
+        const zipFile = files.length === 1 && isZipFile(files[0]) ? files[0] : null
 
-        // 1. Detect input type
-        if (input instanceof File && input.type === 'application/zip') {
+        // 1. Detect input type. A single ZIP may arrive as a File, FileList, or array.
+        if (zipFile) {
           isZip = true
           log('Reading zip file...', 'info')
-          const zip = await JSZip.loadAsync(input)
+          const zip = await JSZip.loadAsync(await zipFile.arrayBuffer())
           zip.forEach((relativePath, zipEntry) => {
             if (!zipEntry.dir) {
               entries.push({ relativePath: normalizeDeployPath(relativePath), zipEntry })
             }
           })
         } else {
-          // Handle FileList, Array of Files, or single File
-          const files = input instanceof File ? [input] : Array.from(input)
           log(`Processing ${files.length} files...`, 'info')
           for (const f of files) {
             // Use webkitRelativePath if available, otherwise just the name

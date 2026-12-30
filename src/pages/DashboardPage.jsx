@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useAuth } from '../hooks/useAuth'
-import { useDeploy } from '../hooks/useDeploy'
+import { useDeploy, isZipFile } from '../hooks/useDeploy'
 import { useToast } from '../context/ToastContext'
 import { getSites, deleteSite, deleteStorageSite, updateSite, getPageViews, promoteDeployment, getPageViewsStats, seedPageViews, updateSiteSlug, createEnvVar, deleteEnvVar, createDomain, deleteDomain, createSite, getGitHubAccessToken, getFunctionsUrl, getPublicUrl } from '../lib/firebase'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
@@ -814,6 +814,7 @@ function AnalyticsPanel({ slug }) {
 
 // ─── Deploy Modal ─────────────────────────────────────────────────────────────
 function DeployModal({ userId, onClose, onSuccess, existingSite = null }) {
+  const { addToast } = useToast()
   const [siteName, setSiteName] = useState(existingSite?.name || '')
   const [file, setFile] = useState(null)
   const [dragOver, setDragOver] = useState(false)
@@ -837,13 +838,13 @@ function DeployModal({ userId, onClose, onSuccess, existingSite = null }) {
     const hasIndex = fileList.some(f => {
       const path = f.webkitRelativePath || f.name
       const parts = path.split('/')
-      if (f.type === 'application/zip') return true
+      if (isZipFile(f)) return true
       if (parts.length === 1) return parts[0] === 'index.html'
       if (parts.length === 2) return parts[1] === 'index.html'
       return false
     })
 
-    if (!hasIndex && fileList[0].type !== 'application/zip') {
+    if (!hasIndex && !isZipFile(fileList[0])) {
       // Find alternative HTML
       const altHtml = fileList.find(f => {
         const path = f.webkitRelativePath || f.name
@@ -1021,7 +1022,7 @@ function DeployModal({ userId, onClose, onSuccess, existingSite = null }) {
                     onChange={e => handleFiles(e.target.files)}
                   />
                   <div style={{ fontSize: 28, marginBottom: 10 }}>
-                    {file ? (Array.isArray(file) ? '📁' : (file.name.endsWith('.zip') ? '📦' : '📄')) : '☁️'}
+                    {file ? (Array.isArray(file) ? '📁' : (isZipFile(file) ? '📦' : '📄')) : '☁️'}
                   </div>
                   <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', marginBottom: 4 }}>
                     {file ? (Array.isArray(file) ? `${file.length} files selected` : file.name) : 'Drop files or ZIP here'}
