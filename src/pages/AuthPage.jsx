@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { signInWithGoogle, signInWithGithub, signInWithEmail, signUpWithEmail, resetPasswordForEmail } from '../lib/firebase'
 import { useAuth } from '../hooks/useAuth'
+import '../auth.css'
 
 export default function AuthPage() {
   const [mode, setMode] = useState('signin') // signin | signup
@@ -91,201 +92,125 @@ export default function AuthPage() {
     }
   }
 
+  const submitDisabled = loading || (mode === 'signup' && !validateEmail(email))
+
   return (
-    <div style={{
-      minHeight: '100vh', background: 'var(--bg)',
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      padding: 20,
-    }}>
-      {/* Background grid */}
-      <div style={{
-        position: 'fixed', inset: 0, pointerEvents: 'none',
-        backgroundImage: 'linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px)',
-        backgroundSize: '48px 48px',
-        maskImage: 'radial-gradient(ellipse 60% 60% at 50% 50%, black 40%, transparent 100%)',
-      }} />
+    <div className="auth-page">
+      <div className="auth-wrap">
+        <Link to="/" className="auth-back">← Back to home</Link>
 
-      <div className="fade-up" style={{
-        width: '100%', maxWidth: 400, position: 'relative',
-      }}>
-        {/* Back Button */}
-        <Link to="/" style={{
-          display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--text3)',
-          textDecoration: 'none', fontSize: 13, marginBottom: 24, transition: 'color 0.2s'
-        }} onMouseOver={e => e.target.style.color = 'var(--text2)'} onMouseOut={e => e.target.style.color = 'var(--text3)'}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-          Back to home
-        </Link>
-
-        <div style={{ textAlign: 'center', marginBottom: 40 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginBottom: 16 }}>
-            <img src="/logo.png" alt="" style={{ height: 40 }} />
-            <span style={{ fontSize: 28, fontWeight: 900, color: 'var(--text)', letterSpacing: '-0.05em' }}>Deployify</span>
-          </div>
-          <p style={{ color: 'var(--text2)', fontSize: 13, marginTop: 6 }}>
-            {mode === 'signin' ? 'Welcome back' : 'Create your account'}
-          </p>
+        <div className="auth-brand">
+          <img src="/logo.png" alt="" />
+          <span>Deployify</span>
         </div>
 
-        {/* Card */}
-        <div style={{
-          background: 'var(--bg2)', border: '1px solid var(--border)',
-          borderRadius: 'var(--radius-lg)', padding: 28,
-        }}>
+        <div className="auth-card">
           {showForgot ? (
             <form onSubmit={handleForgot}>
-              <h2 style={{ fontSize: 18, fontWeight: 600, color: 'var(--text)', marginBottom: 12 }}>Reset Password</h2>
-              <p style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 20 }}>Enter your email and we'll send you a link to reset your password.</p>
-              <div style={{ marginBottom: 20 }}>
-                <input
-                  type="email" value={resetEmail} onChange={e => setResetEmail(e.target.value)} required
-                  placeholder="you@example.com"
-                  style={{
-                    width: '100%', padding: '10px 12px', borderRadius: 'var(--radius)',
-                    background: 'var(--bg3)', border: '1px solid var(--border)',
-                    color: 'var(--text)', fontSize: 13,
-                  }}
-                />
-              </div>
-              {error && <div style={{ color: 'var(--red)', fontSize: 12, marginBottom: 14 }}>{error}</div>}
-              {success && <div style={{ color: 'var(--accent)', fontSize: 12, marginBottom: 14 }}>{success}</div>}
-              <button type="submit" disabled={loading} className="btn-primary" style={{ width: '100%', marginBottom: 12 }}>
-                {loading ? 'Sending...' : 'Send Reset Link'}
+              <h1 className="auth-title">Reset your password</h1>
+              <p className="auth-lede">Enter the email on your account and we will send a reset link.</p>
+              <label className="auth-label" htmlFor="reset-email">Email</label>
+              <input
+                id="reset-email"
+                className="auth-input"
+                type="email"
+                value={resetEmail}
+                onChange={e => setResetEmail(e.target.value)}
+                required
+                placeholder="you@example.com"
+                autoComplete="email"
+              />
+              {error && <div className="auth-msg auth-msg-error">{error}</div>}
+              {success && <div className="auth-msg auth-msg-ok">{success}</div>}
+              <button type="submit" disabled={loading} className="auth-submit">
+                {loading && <span className="spinner" />}
+                {loading ? 'Sending…' : 'Send reset link'}
               </button>
-              <button type="button" onClick={() => setShowForgot(false)} style={{ width: '100%', background: 'none', border: 'none', color: 'var(--text3)', fontSize: 12 }}>
-                Back to Sign in
+              <button type="button" className="auth-text-button" onClick={() => setShowForgot(false)}>
+                Back to sign in
               </button>
             </form>
           ) : (
             <>
-              {/* Social Logins */}
-              <div style={{ display: 'flex', flexDirection: window.innerWidth <= 360 ? 'column' : 'row', gap: 10, marginBottom: 20 }}>
-                <button onClick={handleGoogle} style={{
-                  flex: 1, padding: '10px', borderRadius: 'var(--radius)',
-                  background: 'var(--bg3)', border: '1px solid var(--border2)',
-                  color: 'var(--text)', fontSize: 12, fontWeight: 500,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                }}>
-                  <GoogleIcon /> Google
+              <h1 className="auth-title">{mode === 'signin' ? 'Sign in to Deployify' : 'Create your account'}</h1>
+
+              <div className="auth-providers">
+                <button type="button" onClick={handleGoogle} disabled={loading} className="auth-provider">
+                  <GoogleIcon /> Continue with Google
                 </button>
-                <button onClick={handleGithub} style={{
-                  flex: 1, padding: '10px', borderRadius: 'var(--radius)',
-                  background: 'var(--bg3)', border: '1px solid var(--border2)',
-                  color: 'var(--text)', fontSize: 12, fontWeight: 500,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                }}>
-                  <GithubIcon /> GitHub
+                <button type="button" onClick={handleGithub} disabled={loading} className="auth-provider">
+                  <GithubIcon /> Continue with GitHub
                 </button>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-                <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
-                <span style={{ fontSize: 11, color: 'var(--text3)' }}>OR</span>
-                <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
-              </div>
+              <div className="auth-divider"><span>or with email</span></div>
 
-              {/* Email form */}
               <form onSubmit={handleEmail}>
-                <div style={{ marginBottom: 14 }}>
-                  <label style={{ display: 'block', fontSize: 12, color: 'var(--text2)', marginBottom: 6, fontWeight: 500 }}>
-                    Email
-                  </label>
-                  <input
-                    type="email" value={email} onChange={e => setEmail(e.target.value)} required
-                    placeholder="you@example.com"
-                    style={{
-                      width: '100%', padding: '10px 12px', borderRadius: 'var(--radius)',
-                      background: 'var(--bg3)', border: '1px solid var(--border)',
-                      color: 'var(--text)', fontSize: 13,
-                      transition: 'border-color 0.15s',
-                    }}
-                    onFocus={e => e.target.style.borderColor = 'var(--accent)'}
-                    onBlur={e => e.target.style.borderColor = 'var(--border)'}
-                  />
-                </div>
+                <label className="auth-label" htmlFor="auth-email">Email</label>
+                <input
+                  id="auth-email"
+                  className="auth-input"
+                  type="email"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  required
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                />
 
-                <div style={{ marginBottom: 20 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                    <label style={{ fontSize: 12, color: 'var(--text2)', fontWeight: 500 }}>
-                      Password
-                    </label>
-                    {mode === 'signin' && (
-                      <span onClick={() => setShowForgot(true)} style={{ fontSize: 11, color: 'var(--accent)', cursor: 'pointer' }}>
-                        Forgot password?
-                      </span>
-                    )}
-                  </div>
-                  <input
-                    type="password" value={password} onChange={e => setPassword(e.target.value)} required
-                    placeholder="••••••••"
-                    style={{
-                      width: '100%', padding: '10px 12px', borderRadius: 'var(--radius)',
-                      background: 'var(--bg3)', border: '1px solid var(--border)',
-                      color: 'var(--text)', fontSize: 13,
-                      transition: 'border-color 0.15s',
-                    }}
-                    onFocus={e => e.target.style.borderColor = 'var(--accent)'}
-                    onBlur={e => e.target.style.borderColor = 'var(--border)'}
-                  />
-                  {mode === 'signup' && passwordStrength && (
-                    <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <div style={{ flex: 1, height: 3, background: 'var(--bg3)', borderRadius: 2, overflow: 'hidden' }}>
-                        <div style={{
-                          height: '100%',
-                          width: passwordStrength === 'Weak' ? '33%' : passwordStrength === 'Medium' ? '66%' : '100%',
-                          background: passwordStrength === 'Weak' ? 'var(--red)' : passwordStrength === 'Medium' ? 'var(--yellow)' : 'var(--accent)',
-                          transition: 'all 0.3s'
-                        }} />
-                      </div>
-                      <span style={{ fontSize: 10, color: 'var(--text3)', minWidth: 40 }}>{passwordStrength}</span>
-                    </div>
+                <div className="auth-label-row">
+                  <label className="auth-label" htmlFor="auth-password">Password</label>
+                  {mode === 'signin' && (
+                    <button type="button" className="auth-text-button auth-inline" onClick={() => setShowForgot(true)}>
+                      Forgot password?
+                    </button>
                   )}
                 </div>
-
-                {error && (
-                  <div style={{
-                    padding: '10px 12px', borderRadius: 'var(--radius)',
-                    background: 'var(--red-dim)', border: '1px solid rgba(255,91,91,0.25)',
-                    color: 'var(--red)', fontSize: 12, marginBottom: 14,
-                  }}>{error}</div>
+                <input
+                  id="auth-password"
+                  className="auth-input"
+                  type="password"
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  required
+                  placeholder={mode === 'signup' ? 'At least 6 characters' : ''}
+                  autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                />
+                {mode === 'signup' && passwordStrength && (
+                  <div className="auth-strength">
+                    <span className={`auth-strength-bar auth-strength-${passwordStrength.toLowerCase()}`} />
+                    <span>{passwordStrength} password</span>
+                  </div>
                 )}
-                {success && (
-                  <div style={{
-                    padding: '10px 12px', borderRadius: 'var(--radius)',
-                    background: 'var(--accent-dim)', border: '1px solid rgba(61,255,192,0.25)',
-                    color: 'var(--accent)', fontSize: 12, marginBottom: 14,
-                  }}>{success}</div>
-                )}
 
-                <button type="submit" disabled={loading || (mode === 'signup' && !validateEmail(email))} style={{
-                  width: '100%', padding: '11px', borderRadius: 'var(--radius)',
-                  background: 'var(--accent)', border: 'none',
-                  color: '#0a0b0d', fontSize: 13, fontWeight: 700,
-                  opacity: (loading || (mode === 'signup' && !validateEmail(email))) ? 0.6 : 1,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                  cursor: (loading || (mode === 'signup' && !validateEmail(email))) ? 'not-allowed' : 'pointer'
-                }}>
-                  {loading && <div className="spinner" style={{ borderTopColor: '#0a0b0d' }} />}
+                {error && <div className="auth-msg auth-msg-error">{error}</div>}
+                {success && <div className="auth-msg auth-msg-ok">{success}</div>}
+
+                <button type="submit" disabled={submitDisabled} className="auth-submit">
+                  {loading && <span className="spinner" />}
                   {mode === 'signin' ? 'Sign in' : 'Create account'}
                 </button>
               </form>
             </>
           )}
 
-          <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--text2)', marginTop: 18 }}>
-            {mode === 'signin' ? "Don't have an account? " : 'Already have an account? '}
-            <span
-              onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError(''); setSuccess('') }}
-              style={{ color: 'var(--accent)', cursor: 'pointer' }}
-            >
-              {mode === 'signin' ? 'Sign up' : 'Sign in'}
-            </span>
-          </p>
-          <p style={{ textAlign: 'center', fontSize: 11, color: 'var(--text3)', marginTop: 24, lineHeight: 1.6 }}>
-            By continuing, you agree to Deployify's <br/>
-            <Link to="/terms" style={{ color: 'var(--text2)', textDecoration: 'underline' }}>Terms of Service</Link> and <Link to="/privacy" style={{ color: 'var(--text2)', textDecoration: 'underline' }}>Privacy Policy</Link>.
-          </p>
+          {!showForgot && (
+            <p className="auth-switch">
+              {mode === 'signin' ? 'New to Deployify?' : 'Already have an account?'}{' '}
+              <button
+                type="button"
+                className="auth-text-button auth-inline"
+                onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError(''); setSuccess('') }}
+              >
+                {mode === 'signin' ? 'Create an account' : 'Sign in'}
+              </button>
+            </p>
+          )}
         </div>
+
+        <p className="auth-legal">
+          By continuing you agree to our <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy Policy</Link>.
+        </p>
       </div>
     </div>
   )

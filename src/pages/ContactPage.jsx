@@ -47,7 +47,6 @@ export default function ContactPage() {
         <div className="glass fade-up-2" style={{ padding: 40 }}>
           {sent ? (
             <div style={{ textAlign: 'center', padding: '40px 0' }}>
-              <div style={{ fontSize: 48, marginBottom: 20 }}>✉️</div>
               <h2 style={{ color: 'var(--text)', marginBottom: 12 }}>Message Sent!</h2>
               <p style={{ color: 'var(--text2)' }}>Your message has been saved. Our team will get back to you within 24 hours.</p>
               <button onClick={() => setSent(false)} className="btn-secondary" style={{ marginTop: 24 }}>Send another message</button>

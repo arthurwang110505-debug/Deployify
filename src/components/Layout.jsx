@@ -1,7 +1,8 @@
-import React, { useState } from 'react'
-import { Outlet, NavLink, useNavigate } from 'react-router-dom'
+import React, { useEffect, useState } from 'react'
+import { Outlet, NavLink, Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { signOut } from '../lib/firebase'
+import '../shell.css'
 
 const NAV = [
   { to: '/dashboard', label: 'Sites', icon: GridIcon },
@@ -17,125 +18,92 @@ export default function Layout() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth <= 768)
+
+  useEffect(() => {
+    const onResize = () => {
+      const mobile = window.innerWidth <= 768
+      setIsMobile(mobile)
+      if (!mobile) setMobileNavOpen(false)
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  useEffect(() => {
+    if (!mobileNavOpen) return undefined
+    const onKey = (e) => { if (e.key === 'Escape') setMobileNavOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [mobileNavOpen])
 
   const handleSignOut = async () => {
     await signOut()
     navigate('/auth')
   }
 
+  const initial = (user?.email?.[0] || '?').toUpperCase()
+  const handle = user?.email?.split('@')[0] || 'Account'
+  const navItems = NAV.filter(item => !item.adminOnly || user?.email === 'arthur0116.wang@gmail.com')
+
   return (
-    <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', flexDirection: 'column' }}>
-      
-      {/* Mobile Header */}
-      <header className="show-mobile" style={{ 
-        height: 64, background: 'var(--bg2)', borderBottom: '1px solid var(--border)',
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 20px',
-        flexShrink: 0, zIndex: 100
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <img src="/logo.png" alt="" style={{ height: 24 }} />
-          <span style={{ fontSize: 16, fontWeight: 800 }}>Deployify</span>
-        </div>
-        <button 
-          onClick={() => setMobileNavOpen(!mobileNavOpen)}
-          style={{ background: 'none', border: 'none', color: 'var(--text)', cursor: 'pointer' }}
-        >
-          {mobileNavOpen ? <XIcon /> : <MenuIcon />}
-        </button>
-      </header>
+    <div className="app-shell">
+      {isMobile && (
+        <header className="app-mobile-header">
+          <Link to="/dashboard" className="app-brand">
+            <img src="/logo.png" alt="" />
+            <span>Deployify</span>
+          </Link>
+          <button
+            type="button"
+            className="app-icon-button"
+            aria-label={mobileNavOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={mobileNavOpen}
+            onClick={() => setMobileNavOpen(open => !open)}
+          >
+            {mobileNavOpen ? <XIcon /> : <MenuIcon />}
+          </button>
+        </header>
+      )}
 
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden', position: 'relative' }}>
-        {/* Sidebar / Drawer */}
-        <aside style={{
-          width: 260, flexShrink: 0,
-          background: 'var(--bg2)',
-          borderRight: '1px solid var(--border)',
-          display: 'flex', flexDirection: 'column',
-          padding: '0',
-          position: 'relative',
-          zIndex: 90,
-          transition: 'transform 0.3s ease',
-          transform: window.innerWidth <= 768 ? (mobileNavOpen ? 'translateX(0)' : 'translateX(-100%)') : 'none',
-          ...(window.innerWidth <= 768 ? {
-            position: 'absolute', top: 0, bottom: 0, left: 0,
-            boxShadow: mobileNavOpen ? '20px 0 50px rgba(0,0,0,0.5)' : 'none'
-          } : {})
-        }}>
-          <div className="hide-mobile" style={{ padding: '32px 24px 24px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 10 }}>
-            <img src="/logo.png" alt="" style={{ height: 24 }} />
-            <span style={{ fontSize: 18, fontWeight: 800, color: 'var(--text)', letterSpacing: '-0.03em' }}>Deployify</span>
-          </div>
+      <div className="app-body">
+        <aside className={`app-sidebar${isMobile ? ' app-sidebar-drawer' : ''}${isMobile && mobileNavOpen ? ' is-open' : ''}`}>
+          {!isMobile && (
+            <Link to="/dashboard" className="app-brand app-brand-desktop">
+              <img src="/logo.png" alt="" />
+              <span>Deployify</span>
+            </Link>
+          )}
 
-          {/* Nav */}
-          <nav style={{ padding: '20px 14px', flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {NAV.filter(item => !item.adminOnly || user?.email === 'arthur0116.wang@gmail.com').map(({ to, label, icon: Icon, disabled }) => (
-              <NavLink 
-                key={to} 
-                to={disabled ? '#' : to} 
-                onClick={(e) => {
-                  if (disabled) e.preventDefault()
-                  else setMobileNavOpen(false)
-                }}
-                style={({ isActive }) => ({
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                  padding: '10px 14px', borderRadius: 'var(--radius)',
-                  fontSize: 13, fontWeight: 500,
-                  color: isActive && !disabled ? 'var(--accent)' : 'var(--text2)',
-                  background: isActive && !disabled ? 'var(--accent-dim2)' : 'transparent',
-                  transition: 'all 0.15s',
-                  border: 'none',
-                  textDecoration: 'none',
-                  opacity: disabled ? 0.5 : 1,
-                  cursor: disabled ? 'not-allowed' : 'pointer'
-                })}
+          <nav className="app-nav" aria-label="Workspace">
+            {navItems.map(({ to, label, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                className={({ isActive }) => `app-nav-link${isActive ? ' is-active' : ''}`}
+                onClick={() => setMobileNavOpen(false)}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <Icon size={16} />
-                  {label}
-                </div>
-                {disabled && <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 6px', background: 'var(--bg3)', borderRadius: 10, color: 'var(--text3)' }}>SOON</span>}
+                <Icon size={16} />
+                <span>{label}</span>
               </NavLink>
             ))}
           </nav>
 
-          {/* User Section in Sidebar */}
-          <div style={{ padding: '20px', borderTop: '1px solid var(--border)', background: 'var(--bg3-dim)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-              <div style={{
-                width: 36, height: 36, borderRadius: 'var(--radius)',
-                background: 'linear-gradient(135deg, var(--accent), #2ec4b6)', 
-                border: '1px solid var(--border2)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 14, fontWeight: 700, color: '#0a0b0d',
-              }}>
-                {user?.email?.[0]?.toUpperCase() || '?'}
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {user?.email?.split('@')[0]}
-                </div>
-                <div style={{ fontSize: 11, color: 'var(--accent)', fontWeight: 600, marginTop: 1 }}>Free Professional</div>
-              </div>
+          <div className="app-account">
+            <div className="app-avatar" aria-hidden="true">{initial}</div>
+            <div className="app-account-text">
+              <div className="app-account-name">{handle}</div>
+              <div className="app-account-email">{user?.email}</div>
             </div>
-            <button onClick={handleSignOut} className="btn-secondary" style={{ width: '100%', fontSize: 12, justifyContent: 'center', padding: '10px' }}>
-              Sign out
-            </button>
+            <button type="button" onClick={handleSignOut} className="app-signout">Sign out</button>
           </div>
         </aside>
 
-        {/* Mobile Backdrop */}
-        {mobileNavOpen && (
-          <div 
-            onClick={() => setMobileNavOpen(false)}
-            style={{ 
-              position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 80,
-              backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)',
-            }} 
-          />
+        {isMobile && mobileNavOpen && (
+          <div className="app-backdrop" onClick={() => setMobileNavOpen(false)} />
         )}
 
-        {/* Main Content Area */}
-        <main style={{ flex: 1, overflow: 'auto', background: 'var(--bg)', paddingBottom: 60 }}>
+        <main className="app-main">
           <Outlet />
         </main>
       </div>

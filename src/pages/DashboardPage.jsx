@@ -60,31 +60,30 @@ export default function DashboardPage() {
 
   return (
     <div style={{ padding: isMobile ? '24px 20px' : '40px 48px' }}>
-      {/* Stats Bar */}
-      <div className="fade-up" style={{
+      {/* Stats */}
+      <div className="fade-up dash-stats" style={{
         display: 'grid',
         gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)',
-        gap: 24,
-        marginBottom: 48
+        border: '1px solid var(--border)',
+        borderRadius: 'var(--radius-lg)',
+        background: 'var(--bg2)',
+        marginBottom: 36,
+        overflow: 'hidden',
       }}>
         {[
-          { label: 'Active Sites', value: stats.total, icon: '🌐', color: 'var(--accent)' },
-          { label: 'Published', value: stats.published, icon: '✅', color: '#2ec4b6' },
-          { label: 'Total Deploys', value: stats.deployments, icon: '🚀', color: '#7209b7' }
+          { label: 'Sites', value: stats.total, hint: 'in this workspace' },
+          { label: 'Published', value: stats.published, hint: 'serving traffic now' },
+          { label: 'Deploys', value: stats.deployments, hint: 'kept across all sites' },
         ].map((s, i) => (
-          <div key={i} className="glass card-hover" style={{
-            padding: '24px',
-            border: '1px solid var(--border)',
-            position: 'relative',
-            overflow: 'hidden'
+          <div key={s.label} style={{
+            padding: '20px 24px',
+            borderLeft: !isMobile && i > 0 ? '1px solid var(--border)' : 'none',
+            borderTop: isMobile && i > 0 ? '1px solid var(--border)' : 'none',
           }}>
-            <div style={{
-              position: 'absolute', top: -10, right: -10, fontSize: 64, opacity: 0.05, filter: 'grayscale(1)'
-            }}>{s.icon}</div>
-            <div style={{ fontSize: 12, color: 'var(--text3)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 12 }}>{s.label}</div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-              <div style={{ fontSize: 32, fontWeight: 800, color: 'var(--text)', letterSpacing: '-0.03em' }}>{s.value}</div>
-              <div style={{ fontSize: 12, color: s.color, fontWeight: 600 }}>Live</div>
+            <div style={{ fontSize: 12, color: 'var(--text3)', fontWeight: 500, marginBottom: 6 }}>{s.label}</div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+              <div style={{ fontSize: 28, fontWeight: 600, color: 'var(--text)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{s.value}</div>
+              <div style={{ fontSize: 12, color: 'var(--text3)' }}>{s.hint}</div>
             </div>
           </div>
         ))}
@@ -436,7 +435,7 @@ jobs:
           <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>{site.name}</span>
           <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 2 }}>{site.slug}</div>
         </div>
-        <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'var(--text2)', fontSize: 18, lineHeight: 1 }}>✕</button>
+        <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'var(--text2)', fontSize: 18, lineHeight: 1 }}></button>
       </div>
 
       {/* Tabs */}
@@ -511,7 +510,7 @@ jobs:
                 </button>
               </div>
               <div style={{ marginTop: 12, padding: 10, background: 'rgba(255,189,46,0.1)', borderRadius: 8, border: '1px solid rgba(255,189,46,0.2)', fontSize: 11, color: 'var(--yellow)' }}>
-                ⚠️ Add <b>DEPLOYIFY_TOKEN</b> as a repo secret and <b>DEPLOYIFY_API_URL</b> as a repo variable.
+                 Add <b>DEPLOYIFY_TOKEN</b> as a repo secret and <b>DEPLOYIFY_API_URL</b> as a repo variable.
               </div>
             </div>
           </div>
@@ -697,7 +696,7 @@ jobs:
                           className="btn-primary"
                           style={{ width: '100%', padding: '8px', fontSize: 11, background: 'var(--accent-dim)', color: 'var(--accent)', border: '1px solid var(--accent)' }}
                         >
-                          🚀 Promote to Production
+                           Promote to Production
                         </button>
                       )}
 
@@ -799,11 +798,13 @@ function AnalyticsPanel({ slug }) {
         </ResponsiveContainer>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'center', gap: 12 }}>
-        <button onClick={handleSeed} className="btn-secondary" style={{ fontSize: 11, padding: '8px 16px' }}>
-          ✨ Seed Mock Data
-        </button>
-      </div>
+      {import.meta.env.DEV && (
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 12 }}>
+          <button onClick={handleSeed} className="btn-secondary" style={{ fontSize: 11, padding: '8px 16px' }}>
+            Seed mock data (dev only)
+          </button>
+        </div>
+      )}
 
       <p style={{ fontSize: 11, color: 'var(--text3)', lineHeight: 1.6, textAlign: 'center', marginTop: 24 }}>
         Views are recorded automatically via the <span style={{ color: 'var(--text)' }}>SiteViewer</span> tracking script.
@@ -928,9 +929,9 @@ function DeployModal({ userId, onClose, onSuccess, existingSite = null }) {
       }}>
         <div style={{ padding: '18px 22px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>
-            {isDone ? '🎉 Deploy complete!' : existingSite ? 'Redeploy site' : 'Deploy new site'}
+            {isDone ? ' Deploy complete!' : existingSite ? 'Redeploy site' : 'Deploy new site'}
           </span>
-          {!isRunning && <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'var(--text2)', fontSize: 18 }}>✕</button>}
+          {!isRunning && <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'var(--text2)', fontSize: 18 }}></button>}
         </div>
 
         <div style={{ padding: 22 }}>
@@ -1022,7 +1023,7 @@ function DeployModal({ userId, onClose, onSuccess, existingSite = null }) {
                     onChange={e => handleFiles(e.target.files)}
                   />
                   <div style={{ fontSize: 28, marginBottom: 10 }}>
-                    {file ? (Array.isArray(file) ? '📁' : (isZipFile(file) ? '📦' : '📄')) : '☁️'}
+                    {file ? (Array.isArray(file) ? '' : (isZipFile(file) ? '' : '')) : ''}
                   </div>
                   <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', marginBottom: 4 }}>
                     {file ? (Array.isArray(file) ? `${file.length} files selected` : file.name) : 'Drop files or ZIP here'}
@@ -1210,16 +1211,15 @@ function EmptyState({ onDeploy, isSearch }) {
       border: '1px dashed var(--border2)',
       borderRadius: 'var(--radius-lg)'
     }}>
-      <div style={{ fontSize: 48, marginBottom: 20 }}>{isSearch ? '🔍' : '🚀'}</div>
-      <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text)', marginBottom: 8 }}>
-        {isSearch ? 'No sites found' : 'No sites yet'}
+      <h2 style={{ fontSize: 17, fontWeight: 600, color: 'var(--text)', marginBottom: 8 }}>
+        {isSearch ? 'No matching sites' : 'No sites yet'}
       </h2>
       <p style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 24, maxWidth: 300, margin: '0 auto 24px' }}>
-        {isSearch ? 'Try a different search term or clear the filter.' : 'Deploy your first project to see it here. It only takes a few seconds.'}
+        {isSearch ? 'Try a different search term or clear the filter.' : 'Upload a build folder or a ZIP to publish your first site.'}
       </p>
       {!isSearch && (
         <button onClick={onDeploy} className="btn-primary" style={{ fontSize: 13, padding: '10px 24px' }}>
-          Deploy Now
+          Deploy a site
         </button>
       )}
     </div>

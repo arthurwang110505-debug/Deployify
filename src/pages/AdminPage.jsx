@@ -11,7 +11,7 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('overview') // overview, infra, governance, features
 
-  // 🛡️ Strict Admin Check
+  //  Strict Admin Check
   const isAdmin = user?.email === 'arthur0116.wang@gmail.com'
 
   useEffect(() => {
@@ -32,7 +32,6 @@ export default function AdminPage() {
   if (!isAdmin) {
     return (
       <div style={{ padding: 100, textAlign: 'center', minHeight: '100vh', background: 'var(--bg)' }}>
-        <div style={{ fontSize: 80, marginBottom: 24 }}>🛑</div>
         <h1 style={{ fontSize: 32, fontWeight: 900, color: 'var(--text)', marginBottom: 16 }}>Classified Level 5</h1>
         <p style={{ color: 'var(--text2)', maxWidth: 400, margin: '0 auto' }}>
           This terminal is restricted to platform engineers only.
@@ -64,10 +63,10 @@ export default function AdminPage() {
         {/* Sidebar */}
         <div style={{ width: isMobile ? '100%' : 260, borderRight: isMobile ? 'none' : '1px solid #222', borderBottom: isMobile ? '1px solid #222' : 'none', background: '#0a0a0a', padding: 20 }}>
           <div style={{ display: 'flex', flexDirection: isMobile ? 'row' : 'column', gap: 8, overflowX: isMobile ? 'auto' : 'visible' }}>
-            <TabBtn id="overview" label="Global Overview" icon="🌍" active={activeTab} set={setActiveTab} />
-            <TabBtn id="infra" label="Infrastructure" icon="⚡" active={activeTab} set={setActiveTab} />
-            <TabBtn id="governance" label="Governance & Safety" icon="🛡️" active={activeTab} set={setActiveTab} />
-            <TabBtn id="features" label="Feature Flags" icon="🎛️" active={activeTab} set={setActiveTab} />
+            <TabBtn id="overview" label="Global Overview" icon="" active={activeTab} set={setActiveTab} />
+            <TabBtn id="infra" label="Infrastructure" icon="" active={activeTab} set={setActiveTab} />
+            <TabBtn id="governance" label="Governance & Safety" icon="" active={activeTab} set={setActiveTab} />
+            <TabBtn id="features" label="Feature Flags" icon="" active={activeTab} set={setActiveTab} />
           </div>
         </div>
 
@@ -245,7 +244,7 @@ function GovernanceTab() {
         {/* Abuse Detection Radar */}
         <div style={{ background: '#111', border: '1px solid #222', borderRadius: 12, padding: 24 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <h3 style={{ fontSize: 14, fontWeight: 700, color: '#ff5f56', display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ fontSize: 18 }}>🚨</span> Abuse & Fraud Radar</h3>
+            <h3 style={{ fontSize: 14, fontWeight: 700, color: '#ff5f56', display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ fontSize: 18 }}></span> Abuse & Fraud Radar</h3>
           </div>
           <table style={{ width: '100%', fontSize: 13, textAlign: 'left', borderCollapse: 'collapse' }}>
             <thead>

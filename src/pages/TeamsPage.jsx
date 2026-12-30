@@ -132,7 +132,6 @@ export default function TeamsPage() {
 
       {loading ? <p style={{ color: 'var(--text2)' }}>Loading organizations...</p> : (showNewTeam || !activeTeam || teams.length === 0) ? (
         <div className="glass fade-up" style={{ padding: 60, textAlign: 'center', borderRadius: 24, border: '1px dashed var(--border2)' }}>
-          <div style={{ fontSize: 48, marginBottom: 24 }}>🛡️</div>
           <h2 style={{ fontSize: 22, fontWeight: 800, marginBottom: 12 }}>Launch your team</h2>
           <p style={{ color: 'var(--text2)', fontSize: 14, maxWidth: 420, margin: '0 auto 32px', lineHeight: 1.6 }}>
             Collaborate with developers, manage shared secrets, and scale your infrastructure together.

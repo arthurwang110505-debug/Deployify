@@ -147,7 +147,7 @@ export default function DomainsPage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>{domain.name}</span>
-                    {domain.ssl && <span title="HTTPS available" style={{ fontSize: 12 }}>🔒</span>}
+                    {domain.ssl && <span title="HTTPS available" style={{ fontSize: 12 }}></span>}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 10, color: 'var(--text3)' }}>
                     <span style={{ color: domain.status === 'active' ? 'var(--accent)' : 'var(--yellow)', fontWeight: 700 }}>
@@ -194,7 +194,7 @@ export default function DomainsPage() {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
           <div className="glass" style={{ padding: 28 }}>
-            <div style={{ fontSize: 32, marginBottom: 16 }}>🔗</div>
+            <div style={{ fontSize: 32, marginBottom: 16 }}></div>
             <h3 style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>Connect Domain</h3>
             <p style={{ fontSize: 13, color: 'var(--text3)', marginBottom: 24, lineHeight: 1.5 }}>Attach an existing domain to one of your sites.</p>
             <form onSubmit={handleConnect} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -207,7 +207,7 @@ export default function DomainsPage() {
             </form>
           </div>
           <div className="glass" style={{ padding: 28 }}>
-            <div style={{ fontSize: 32, marginBottom: 16 }}>🌍</div>
+            <div style={{ fontSize: 32, marginBottom: 16 }}></div>
             <h3 style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>Need a domain?</h3>
             <p style={{ fontSize: 13, color: 'var(--text3)', marginBottom: 24, lineHeight: 1.5 }}>Register through a domain provider, then contact us for help connecting it to Deployify.</p>
             <Link to="/contact" className="btn-secondary" style={{ display: 'flex', justifyContent: 'center' }}>Contact Support</Link>

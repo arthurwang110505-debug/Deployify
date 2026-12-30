@@ -24,7 +24,7 @@ import AnalyticsPage from './pages/AnalyticsPage'
 import TeamsPage from './pages/TeamsPage'
 import AdminPage from './pages/AdminPage'
 
-import React, { useEffect } from 'react'
+import React from 'react'
 
 function RequireAuth({ children }) {
   const { user, loading } = useAuth()
@@ -37,12 +37,6 @@ function RequireAuth({ children }) {
 }
 
 export default function App() {
-  useEffect(() => {
-    const hour = new Date().getHours()
-    const isNight = hour >= 18 || hour < 6
-    document.documentElement.setAttribute('data-theme', isNight ? 'dark' : 'light')
-  }, [])
-
   return (
     <HelmetProvider>
       <ToastProvider>

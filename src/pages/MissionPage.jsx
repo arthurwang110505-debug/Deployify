@@ -24,7 +24,7 @@ export default function MissionPage() {
               </p>
             </div>
             <div style={{ background: 'var(--bg2)', padding: 40, borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)' }}>
-              <div style={{ fontSize: 40, marginBottom: 16 }}>😵‍💫</div>
+              <div style={{ fontSize: 40, marginBottom: 16 }}></div>
               <p style={{ fontStyle: 'italic', color: 'var(--text3)' }}>"I just wanted to host a simple landing page, why do I need a 50-line YAML file?"</p>
             </div>
           </section>
@@ -33,9 +33,9 @@ export default function MissionPage() {
             <h2 style={{ fontSize: 28, fontWeight: 700, color: 'var(--text)', marginBottom: 24, textAlign: 'center' }}>Our Values</h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 24 }}>
               {[
-                { title: 'Simplicity', desc: 'If it takes more than 30 seconds to deploy, we failed.', icon: '🌱' },
-                { title: 'Performance', desc: 'Your sites should be fast, globally and always.', icon: '⚡' },
-                { title: 'Transparency', desc: 'No hidden fees, no complex pricing tiers.', icon: '💎' }
+                { title: 'Simplicity', desc: 'If it takes more than 30 seconds to deploy, we failed.', icon: '' },
+                { title: 'Performance', desc: 'Your sites should be fast, globally and always.', icon: '' },
+                { title: 'Transparency', desc: 'No hidden fees, no complex pricing tiers.', icon: '' }
               ].map((v, i) => (
                 <div key={i} className="glass" style={{ padding: 32, textAlign: 'center' }}>
                   <div style={{ fontSize: 32, marginBottom: 16 }}>{v.icon}</div>
