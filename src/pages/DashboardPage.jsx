@@ -2,9 +2,10 @@ import { useState, useEffect, useRef } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { useDeploy } from '../hooks/useDeploy'
 import { useToast } from '../context/ToastContext'
-import { getSites, deleteSite, deleteStorageSite, updateSite, getPageViews, promoteDeployment, getPageViewsStats, seedPageViews, updateSiteSlug, createEnvVar, deleteEnvVar, createDomain, deleteDomain } from '../lib/supabase'
+import { getSites, deleteSite, deleteStorageSite, updateSite, getPageViews, promoteDeployment, getPageViewsStats, seedPageViews, updateSiteSlug, createEnvVar, deleteEnvVar, createDomain, deleteDomain, createSite, getGitHubAccessToken, getFunctionsUrl, getPublicUrl } from '../lib/firebase'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
-import { supabase } from '../lib/supabase'
+
+const DNS_TARGET = import.meta.env.VITE_DOMAIN_CNAME_TARGET || 'cname.deployify.app'
 
 export default function DashboardPage() {
   const { user } = useAuth()
@@ -12,6 +13,7 @@ export default function DashboardPage() {
   const [sites, setSites] = useState([])
   const [loadingSites, setLoadingSites] = useState(true)
   const [deployModal, setDeployModal] = useState(false)
+  const [deploySite, setDeploySite] = useState(null)
   const [selectedSite, setSelectedSite] = useState(null)
   const [search, setSearch] = useState('')
   const [githubModal, setGithubModal] = useState(false)
@@ -120,7 +122,7 @@ export default function DashboardPage() {
             <GithubIcon size={16} />
             <span>Setup CI/CD</span>
           </button>
-          <button onClick={() => setDeployModal(true)} className="btn-primary" style={{ fontSize: 13, padding: '10px 20px', justifyContent: 'center' }}>
+          <button onClick={() => { setDeploySite(null); setDeployModal(true) }} className="btn-primary" style={{ fontSize: 13, padding: '10px 20px', justifyContent: 'center' }}>
             <span>+</span> Deploy
           </button>
         </div>
@@ -132,7 +134,7 @@ export default function DashboardPage() {
           {[1, 2, 3].map(i => <SkeletonCard key={i} />)}
         </div>
       ) : filteredSites.length === 0 ? (
-        <EmptyState onDeploy={() => setDeployModal(true)} isSearch={!!search} />
+        <EmptyState onDeploy={() => { setDeploySite(null); setDeployModal(true) }} isSearch={!!search} />
       ) : (
         <div className="fade-up-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 20 }}>
           {filteredSites.map(site => (
@@ -158,7 +160,7 @@ export default function DashboardPage() {
           initialTab={detailInitialTab}
           onClose={() => setSelectedSite(null)}
           onDelete={() => handleDelete(selectedSite)}
-          onRedeploy={() => { setSelectedSite(null); setDeployModal(true) }}
+          onRedeploy={() => { setDeploySite(selectedSite); setSelectedSite(null); setDeployModal(true) }}
         />
       )}
 
@@ -166,8 +168,9 @@ export default function DashboardPage() {
       {deployModal && (
         <DeployModal
           userId={user.id}
-          onClose={() => setDeployModal(false)}
-          onSuccess={() => { setDeployModal(false); fetchSites() }}
+          existingSite={deploySite}
+          onClose={() => { setDeployModal(false); setDeploySite(null) }}
+          onSuccess={() => { setDeployModal(false); setDeploySite(null); fetchSites() }}
         />
       )}
 
@@ -179,30 +182,24 @@ export default function DashboardPage() {
             setGithubModal(false);
             setBuildingRepo(repo);
             try {
-              const { data: { session } } = await supabase.auth.getSession()
+              const githubToken = getGitHubAccessToken()
+              if (!githubToken) throw new Error('Please sign in with GitHub to import repositories.')
               const slug = repo.name.toLowerCase().replace(/[^a-z0-9]/g, '-') + '-' + Math.random().toString(36).substring(2, 5)
-
-              // 1. 在資料庫建立 Site
-              const { data, error } = await supabase.from('sites').insert([{
-                user_id: user.id,
+              const site = await createSite({
+                userId: user.id,
                 name: repo.name,
-                slug: slug,
+                slug,
                 github_repo: repo.full_name,
                 status: 'building',
                 build_command: 'npm run build',
-                output_dir: 'dist'
-              }]).select().single()
+                output_dir: 'dist',
+              })
 
-              if (error) throw error
-
-              // 2. 自動在 GitHub 建立 Webhook (Full Webhook Integration)
-              // 注意：這需要您的 Supabase Edge Function 網址
-              const webhookUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/github-webhook`
-
+              const webhookUrl = getFunctionsUrl('githubWebhook')
               const hookResponse = await fetch(`https://api.github.com/repos/${repo.full_name}/hooks`, {
                 method: 'POST',
                 headers: {
-                  'Authorization': `token ${session.provider_token}`,
+                  'Authorization': `token ${githubToken}`,
                   'Accept': 'application/vnd.github.v3+json'
                 },
                 body: JSON.stringify({
@@ -221,9 +218,9 @@ export default function DashboardPage() {
                 console.warn('Could not create webhook automatically. User might need to set it up manually.')
               }
 
-              setSites(prev => [data, ...prev])
+              setSites(prev => [site, ...prev])
               setDetailInitialTab('git')
-              setSelectedSite(data)
+              setSelectedSite(site)
             } catch (err) {
               addToast(err.message, 'error')
             }
@@ -322,7 +319,7 @@ function SiteCard({ site, onDelete, onClick, selected }) {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text3)', fontSize: 12, marginBottom: 16 }}>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-          {site.slug}.deployify.app
+          {site.slug}
         </div>
 
         <div style={{
@@ -344,6 +341,21 @@ function SiteDetailPanel({ site, onClose, onDelete, onRedeploy, initialTab = 'in
   const { addToast } = useToast()
   const [tab, setTab] = useState(initialTab) // info | logs | domains | git
   const deploys = site.deployments || []
+  const deploymentUrl = site.deploy_url || getPublicUrl(site.slug)
+  const projectConfig = JSON.stringify({ name: site.name, slug: site.slug, directory: 'dist' })
+  const githubWorkflow = `name: Deploy
+on: [push]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci && npm run build
+      - run: echo '${projectConfig}' > deployify.json
+      - run: npx deployify-cli-official deploy --dir=dist
+        env:
+          DEPLOYIFY_TOKEN: \${{ secrets.DEPLOYIFY_TOKEN }}
+          DEPLOYIFY_API_URL: \${{ vars.DEPLOYIFY_API_URL }}`
 
   const [newDomain, setNewDomain] = useState('')
   const [newEnvKey, setNewEnvKey] = useState('')
@@ -462,13 +474,13 @@ function SiteDetailPanel({ site, onClose, onDelete, onRedeploy, initialTab = 'in
                 <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>Deploy from Local</span>
               </div>
               <p style={{ fontSize: 12, color: 'var(--text2)', marginBottom: 12, lineHeight: 1.5 }}>
-                Use the published CLI to deploy directly from your terminal.
+                Log in once with <code>npx deployify-cli-official login</code>, keep this site's <code>deployify.json</code>, then deploy from your terminal.
               </p>
               <div style={{ position: 'relative', background: '#0a0b0d', padding: '12px', borderRadius: 8, border: '1px solid var(--border)', fontFamily: 'DM Mono', fontSize: 11, color: 'var(--text3)', marginBottom: 10 }}>
-                <code>npx deployify-cli deploy --site={site.slug} --dir=dist</code>
+                <code>npx deployify-cli-official deploy --dir=dist</code>
                 <button
                   onClick={() => {
-                    navigator.clipboard.writeText(`npx deployify-cli deploy --site=${site.slug} --dir=dist`)
+                    navigator.clipboard.writeText('npx deployify-cli-official deploy --dir=dist')
                     addToast('CLI command copied!')
                   }}
                   style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text3)', cursor: 'pointer' }}
@@ -487,20 +499,10 @@ function SiteDetailPanel({ site, onClose, onDelete, onRedeploy, initialTab = 'in
                 Automatic deployment on every push. Create <code>.github/workflows/deploy.yml</code>:
               </p>
               <div style={{ position: 'relative', background: '#0a0b0d', padding: '12px', borderRadius: 8, border: '1px solid var(--border)', fontFamily: 'DM Mono', fontSize: 10, color: 'var(--text3)', overflowX: 'auto', whiteSpace: 'pre' }}>
-                {`name: Deploy
-on: [push]
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      - run: npm install && npm run build
-      - run: npx deployify-cli deploy --site=${site.slug} --dir=dist
-        env:
-          DEPLOYIFY_TOKEN: \${{ secrets.DEPLOYIFY_TOKEN }}`}
+                {githubWorkflow}
                 <button
                   onClick={() => {
-                    navigator.clipboard.writeText(`name: Deploy\non: [push]\njobs:\n  deploy:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v3\n      - run: npm install && npm run build\n      - run: npx deployify-cli deploy --site=${site.slug} --dir=dist\n        env:\n          DEPLOYIFY_TOKEN: \${{ secrets.DEPLOYIFY_TOKEN }}`)
+                    navigator.clipboard.writeText(githubWorkflow)
                     addToast('Workflow copied!')
                   }}
                   style={{ position: 'absolute', right: 8, top: 12, background: 'var(--bg3)', border: '1px solid var(--border)', color: 'var(--text)', padding: '4px 8px', borderRadius: 4, cursor: 'pointer', fontSize: 10 }}
@@ -509,7 +511,7 @@ jobs:
                 </button>
               </div>
               <div style={{ marginTop: 12, padding: 10, background: 'rgba(255,189,46,0.1)', borderRadius: 8, border: '1px solid rgba(255,189,46,0.2)', fontSize: 11, color: 'var(--yellow)' }}>
-                ⚠️ Remember to add <b>DEPLOYIFY_TOKEN</b> to your GitHub Repo Secrets.
+                ⚠️ Add <b>DEPLOYIFY_TOKEN</b> as a repo secret and <b>DEPLOYIFY_API_URL</b> as a repo variable.
               </div>
             </div>
           </div>
@@ -561,7 +563,7 @@ jobs:
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ color: 'var(--text3)' }}>Value:</span>
-                  <span style={{ color: 'var(--accent)' }}>cname.deployify.app</span>
+                  <span style={{ color: 'var(--accent)' }}>{DNS_TARGET}</span>
                 </div>
               </div>
             </div>
@@ -573,15 +575,15 @@ jobs:
             <Section label="Deployment URL">
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--bg3)', padding: '10px 14px', borderRadius: 'var(--radius)', border: '1px solid var(--border)', flex: 1 }}>
-                  <a href={`/site/${site.slug}`} target="_blank" rel="noopener noreferrer" style={{
+                  <a href={deploymentUrl} target="_blank" rel="noopener noreferrer" style={{
                     fontSize: 13, color: 'var(--accent)', fontFamily: 'DM Mono, monospace',
                     wordBreak: 'break-all', textDecoration: 'none', flex: 1
                   }}>
-                    {window.location.origin}/site/{site.slug}
+                    {deploymentUrl}
                   </a>
                   <button
                     onClick={() => {
-                      navigator.clipboard.writeText(`${window.location.origin}/site/${site.slug}`)
+                      navigator.clipboard.writeText(deploymentUrl)
                       addToast('Short link copied!')
                     }}
                     style={{ background: 'none', border: 'none', color: 'var(--text3)', cursor: 'pointer', padding: 4 }}
@@ -642,8 +644,10 @@ jobs:
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 {deploys.map((d, i) => {
-                  const isCurrentProd = d.deploy_url === site.deploy_url;
-                  const previewUrl = `/preview/${d.id.slice(0, 8)}`;
+                  const isCurrentProd = site.current_deployment_id
+                    ? d.id === site.current_deployment_id
+                    : d.deploy_url === site.deploy_url;
+                  const previewUrl = `/site/${site.slug}?deployment=${encodeURIComponent(d.id)}`;
 
                   return (
                     <div key={d.id} className="glass" style={{
@@ -682,7 +686,7 @@ jobs:
                           onClick={async () => {
                             if (confirm('Promote this version to production?')) {
                               try {
-                                await promoteDeployment(site.id, d.deploy_url)
+                                await promoteDeployment(site.id, d.deploy_url, d.id)
                                 addToast('Deployment promoted to production!')
                                 onClose()
                               } catch (err) {
@@ -809,12 +813,13 @@ function AnalyticsPanel({ slug }) {
 }
 
 // ─── Deploy Modal ─────────────────────────────────────────────────────────────
-function DeployModal({ userId, onClose, onSuccess }) {
-  const [siteName, setSiteName] = useState('')
+function DeployModal({ userId, onClose, onSuccess, existingSite = null }) {
+  const [siteName, setSiteName] = useState(existingSite?.name || '')
   const [file, setFile] = useState(null)
   const [dragOver, setDragOver] = useState(false)
   const fileInputRef = useRef()
   const [renameTarget, setRenameTarget] = useState(null)
+  const ciWorkflow = `name: Deployify CI\non:\n  push:\n    branches: [ main ]\njobs:\n  deploy:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: npm ci && npm run build\n      - run: echo '{"name":"${siteName || 'YOUR_SITE_NAME'}","slug":"${existingSite?.slug || 'YOUR_SITE_SLUG'}","directory":"dist"}' > deployify.json\n      - run: npx deployify-cli-official deploy --dir=dist\n        env:\n          DEPLOYIFY_TOKEN: \${{ secrets.DEPLOYIFY_TOKEN }}\n          DEPLOYIFY_API_URL: \${{ vars.DEPLOYIFY_API_URL }}`
 
   // GitHub Import States
   const [deployMode, setDeployMode] = useState('upload') // 'upload' | 'github' | 'cicd'
@@ -868,11 +873,12 @@ function DeployModal({ userId, onClose, onSuccess }) {
   }
 
   const handleSubmit = async () => {
-    if (!siteName.trim()) return
+    const targetName = existingSite?.name || siteName.trim()
+    if (!targetName) return
 
     if (deployMode === 'upload') {
       if (!file) return
-      deploy(file, siteName.trim(), renameTarget)
+      deploy(file, targetName, renameTarget, existingSite)
     } else {
       if (!githubRepo.trim()) return
       setIsFetchingGithub(true)
@@ -880,11 +886,10 @@ function DeployModal({ userId, onClose, onSuccess }) {
         const repoPath = githubRepo.replace('https://github.com/', '').trim()
         const zipUrl = `https://api.github.com/repos/${repoPath}/zipball`
 
-        // Try to get provider token from session if logged in with Github
-        const { data: { session } } = await supabase.auth.getSession()
+        const githubToken = getGitHubAccessToken()
         const headers = {}
-        if (session?.provider_token) {
-          headers['Authorization'] = `token ${session.provider_token}`
+        if (githubToken) {
+          headers['Authorization'] = `token ${githubToken}`
         }
 
         const response = await fetch(zipUrl, { headers })
@@ -897,7 +902,7 @@ function DeployModal({ userId, onClose, onSuccess }) {
         const blob = await response.blob()
         const zipFile = new File([blob], `${repoPath.split('/').pop()}.zip`, { type: 'application/zip' })
 
-        deploy(zipFile, siteName.trim(), null)
+        deploy(zipFile, targetName, null, existingSite)
       } catch (err) {
         addToast(err.message, 'error')
       } finally {
@@ -922,7 +927,7 @@ function DeployModal({ userId, onClose, onSuccess }) {
       }}>
         <div style={{ padding: '18px 22px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>
-            {isDone ? '🎉 Deploy complete!' : 'Deploy new site'}
+            {isDone ? '🎉 Deploy complete!' : existingSite ? 'Redeploy site' : 'Deploy new site'}
           </span>
           {!isRunning && <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'var(--text2)', fontSize: 18 }}>✕</button>}
         </div>
@@ -978,6 +983,7 @@ function DeployModal({ userId, onClose, onSuccess }) {
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text2)', marginBottom: 8 }}>Site name</label>
                 <input
                   value={siteName}
+                  readOnly={Boolean(existingSite)}
                   onChange={e => setSiteName(e.target.value)}
                   placeholder="my-awesome-site"
                   style={{
@@ -1050,19 +1056,19 @@ function DeployModal({ userId, onClose, onSuccess }) {
                     Push-to-Deploy with GitHub Actions
                   </div>
                   <p style={{ fontSize: 12, color: 'var(--text2)', lineHeight: 1.6, marginBottom: 12 }}>
-                    Add this workflow file to your repository at <code>.github/workflows/deployify.yml</code> to enable automated builds on push.
+                    Add this workflow at <code>.github/workflows/deployify.yml</code>, replace <code>YOUR_SITE_SLUG</code>, and configure the token secret and Functions URL variable.
                   </p>
                   <div style={{ position: 'relative', background: '#0a0b0d', padding: '16px 12px', borderRadius: 'var(--radius)', border: '1px solid var(--border)', fontFamily: 'DM Mono', fontSize: 11, color: 'var(--text3)', overflowX: 'auto', whiteSpace: 'pre' }}>
                     <button
                       onClick={() => {
-                        navigator.clipboard.writeText(`name: Deployify CI\non:\n  push:\n    branches: [ main ]\njobs:\n  deploy:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v3\n      - run: npm ci\n      - run: npm run build\n      - name: Deploy to Deployify\n        run: npx deployify-cli deploy --dir=dist --site=${siteName || 'YOUR_SITE_NAME'}\n        env:\n          DEPLOYIFY_TOKEN: \${{ secrets.DEPLOYIFY_TOKEN }}`);
+                        navigator.clipboard.writeText(ciWorkflow);
                         addToast('Workflow copied to clipboard!', 'success');
                       }}
                       style={{ position: 'absolute', top: 8, right: 8, background: 'var(--bg3)', border: '1px solid var(--border)', color: 'var(--text)', padding: '4px 8px', borderRadius: 4, cursor: 'pointer', fontSize: 10 }}
                     >
                       Copy YAML
                     </button>
-                    {`name: Deployify CI\non:\n  push:\n    branches: [ main ]\njobs:\n  deploy:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v3\n      - run: npm ci\n      - run: npm run build\n      - name: Deploy to Deployify\n        run: npx deployify-cli deploy --dir=dist --site=${siteName || 'YOUR_SITE_NAME'}\n        env:\n          DEPLOYIFY_TOKEN: \${{ secrets.DEPLOYIFY_TOKEN }}`}
+                    {ciWorkflow}
                   </div>
                 </div>
               )}
@@ -1123,10 +1129,10 @@ function DeployModal({ userId, onClose, onSuccess }) {
                 </div>}
               </div>
 
-              {isDone && (deployUrl || siteName) && (
+              {isDone && deployUrl && (
                 <div style={{ marginTop: 16, padding: '12px 14px', background: 'var(--accent-dim)', border: '1px solid rgba(61,255,192,0.2)', borderRadius: 'var(--radius)' }}>
                   <div style={{ display: 'flex', gap: 12 }}>
-                    <a href={deployUrl || `${window.location.origin}/site/${siteName}`} target="_blank" rel="noopener noreferrer" className="btn-secondary" style={{ fontSize: 12, padding: '6px 12px' }}>
+                    <a href={deployUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary" style={{ fontSize: 12, padding: '6px 12px' }}>
                       Visit
                     </a>
                     <button
@@ -1139,8 +1145,8 @@ function DeployModal({ userId, onClose, onSuccess }) {
                     </button>
                   </div>
                   <div style={{ fontSize: 11, color: 'var(--accent)', fontWeight: 600, marginBottom: 6, marginTop: 12 }}>Your site is live at:</div>
-                  <a href={deployUrl || `${window.location.origin}/site/${siteName}`} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: 'var(--accent)', fontFamily: 'DM Mono, monospace', wordBreak: 'break-all', textDecoration: 'none', fontWeight: 600 }}>
-                    {deployUrl || `${window.location.origin}/site/${siteName}`}
+                  <a href={deployUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: 'var(--accent)', fontFamily: 'DM Mono, monospace', wordBreak: 'break-all', textDecoration: 'none', fontWeight: 600 }}>
+                    {deployUrl}
                   </a>
                 </div>
               )}
@@ -1242,8 +1248,8 @@ function GithubImportModal({ onClose, onImport }) {
   useEffect(() => {
     const fetchRepos = async () => {
       try {
-        const { data: { session } } = await supabase.auth.getSession()
-        if (!session?.provider_token) {
+        const githubToken = getGitHubAccessToken()
+        if (!githubToken) {
           addToast('Please sign in with GitHub to access your repositories.', 'error')
           setLoading(false)
           return
@@ -1251,7 +1257,7 @@ function GithubImportModal({ onClose, onImport }) {
 
         const response = await fetch('https://api.github.com/user/repos?sort=updated&per_page=100', {
           headers: {
-            'Authorization': `token ${session.provider_token}`,
+            'Authorization': `token ${githubToken}`,
             'Accept': 'application/vnd.github.v3+json'
           }
         })

@@ -7,7 +7,7 @@ import {
   updateSiteStatus,
   uploadFileToStorage,
   getPublicUrl,
-} from '../lib/supabase'
+} from '../lib/firebase'
 
 const MIME_MAP = {
   'html': 'text/html',
@@ -78,7 +78,7 @@ export function useDeploy(userId, onSuccess) {
   })
 
   const deploy = useCallback(
-    async (input, siteName, renameTarget = null) => {
+    async (input, siteName, renameTarget = null, existingSite = null) => {
       setState({ phase: 'reading', progress: 0, log: [], deployUrl: null, error: null })
 
       // Keep a local copy so the deployment record does not depend on a stale
@@ -126,10 +126,18 @@ export function useDeploy(userId, onSuccess) {
 
         log(`Found ${entries.length} files`, 'success')
 
-        // 2. Create site record
-        const slug = generateSlug(siteName)
-        log(`Creating site: ${slug}`, 'info')
-        const site = await createSite({ userId, name: siteName, slug })
+        // 2. Create a site for a new deployment, or reuse the selected site.
+        if (existingSite && existingSite.user_id !== userId) {
+          throw new Error('You do not have access to this site.')
+        }
+        const slug = existingSite?.slug || generateSlug(siteName)
+        let site = existingSite
+        if (site) {
+          log(`Deploying a new version to ${slug}...`, 'info')
+        } else {
+          log(`Creating site: ${slug}`, 'info')
+          site = await createSite({ userId, name: siteName, slug })
+        }
 
         // 3. Create deployment record (building)
         const deployment = await createDeployment({
@@ -179,7 +187,7 @@ export function useDeploy(userId, onSuccess) {
           const fileObj = new File([finalBuffer], cleanPath, { type: contentType })
 
           log(`Uploading ${cleanPath} (${contentType})`, 'info')
-          await uploadFileToStorage(slug, cleanPath, fileObj, contentType)
+          await uploadFileToStorage(slug, cleanPath, fileObj, contentType, deployment.id)
 
           uploaded++
           setState((s) => ({ ...s, progress: Math.round((uploaded / entries.length) * 100) }))
@@ -202,9 +210,10 @@ export function useDeploy(userId, onSuccess) {
         await updateDeployment(deployment.id, {
           status: 'published',
           deploy_url: deployUrl,
+          storage_prefix: `sites/${slug}/deployments/${deployment.id}`,
           log: logEntries.map((l) => l.msg),
         })
-        await updateSiteStatus(site.id, 'published', deployUrl)
+        await updateSiteStatus(site.id, 'published', deployUrl, deployment.id)
 
         setState((s) => ({ ...s, phase: 'done', deployUrl, progress: 100 }))
         onSuccess?.()

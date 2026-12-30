@@ -1,17 +1,27 @@
-import { supabase } from './supabase'
+import { httpsCallable } from 'firebase/functions'
+import { functions } from './firebase'
 
 /**
- * Sends a high-end, professional email via Supabase Edge Functions / Resend
+ * Sends email through the Firebase Functions / Resend backend.
  */
 export async function sendEmail({ to, subject, html, text }) {
   try {
-    const { data, error } = await supabase.functions.invoke('send-email', {
-      body: { to, subject, html, text }
-    })
-    if (error) throw error
-    return { data, error: null }
+    const sendEmailFunction = httpsCallable(functions, 'sendEmail')
+    const result = await sendEmailFunction({ to, subject, html, text })
+    return { data: result.data, error: null }
   } catch (error) {
     console.error('Email Error:', error)
+    return { data: null, error }
+  }
+}
+
+export async function sendContactMessage({ name, email, message }) {
+  try {
+    const contactFunction = httpsCallable(functions, 'sendContactMessage')
+    const result = await contactFunction({ name, email, message })
+    return { data: result.data, error: null }
+  } catch (error) {
+    console.error('Contact message error:', error)
     return { data: null, error }
   }
 }

@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react'
 import { Helmet } from 'react-helmet-async'
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../context/ToastContext'
-import { supabase } from '../lib/supabase'
 import { XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area, BarChart, Bar } from 'recharts'
 
 export default function AdminPage() {

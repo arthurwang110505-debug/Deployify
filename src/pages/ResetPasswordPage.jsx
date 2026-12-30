@@ -1,13 +1,25 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { confirmPasswordReset, verifyPasswordResetCode } from 'firebase/auth'
+import { auth, updateUserPassword } from '../lib/firebase'
 
 export default function ResetPasswordPage() {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [resetEmail, setResetEmail] = useState('')
+  const [resetCode] = useState(() => new URLSearchParams(window.location.search).get('oobCode'))
   const navigate = useNavigate()
+
+  useEffect(() => {
+    if (!resetCode) return undefined
+    let active = true
+    verifyPasswordResetCode(auth, resetCode)
+      .then((email) => { if (active) setResetEmail(email) })
+      .catch((err) => { if (active) setError(err.message) })
+    return () => { active = false }
+  }, [resetCode])
 
   const handleUpdate = async (e) => {
     e.preventDefault()
@@ -15,8 +27,12 @@ export default function ResetPasswordPage() {
     setError('')
     setSuccess('')
     try {
-      const { error } = await supabase.auth.updateUser({ password })
-      if (error) throw error
+      if (resetCode) {
+        await confirmPasswordReset(auth, resetCode, password)
+      } else {
+        const { error: updateError } = await updateUserPassword(password)
+        if (updateError) throw updateError
+      }
       setSuccess('Password updated successfully!')
       setTimeout(() => navigate('/auth'), 2000)
     } catch (err) {
@@ -38,8 +54,10 @@ export default function ResetPasswordPage() {
           borderRadius: 'var(--radius-lg)', padding: 28,
         }}>
           <h2 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text)', marginBottom: 8 }}>Set New Password</h2>
-          <p style={{ fontSize: 14, color: 'var(--text2)', marginBottom: 24 }}>Please enter your new password below.</p>
-          
+          <p style={{ fontSize: 14, color: 'var(--text2)', marginBottom: 24 }}>
+            {resetEmail ? `Choose a new password for ${resetEmail}.` : 'Please enter your new password below.'}
+          </p>
+
           <form onSubmit={handleUpdate}>
             <div style={{ marginBottom: 20 }}>
               <label style={{ display: 'block', fontSize: 12, color: 'var(--text2)', marginBottom: 6, fontWeight: 500 }}>

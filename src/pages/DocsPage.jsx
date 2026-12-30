@@ -38,20 +38,24 @@ export default function DocsPage() {
               </code>
             </pre>
             <p style={{ color: 'var(--text2)', lineHeight: 1.7, marginTop: 16, marginBottom: 16 }}>
-              Then log in and deploy your project:
+              Then set your Firebase Functions URL, log in, and deploy your project. You can also set <code>DEPLOYIFY_TOKEN</code> and <code>DEPLOYIFY_API_URL</code> for CI:
             </p>
             <pre style={{ background: '#0a0b0d', padding: 20, borderRadius: 12, border: '1px solid var(--border)', overflowX: 'auto' }}>
               <code style={{ color: '#d1d5db', fontFamily: 'DM Mono, monospace', fontSize: 14 }}>
-                deployify login<br />
-                deployify deploy
+                export DEPLOYIFY_API_URL="https://us-central1-YOUR_PROJECT_ID.cloudfunctions.net"<br />
+                npx deployify-cli-official login<br />
+                npx deployify-cli-official deploy --dir=dist
               </code>
             </pre>
+            <p style={{ color: 'var(--text2)', lineHeight: 1.7, marginTop: 16, marginBottom: 16 }}>
+              Keep a <code>deployify.json</code> file with your site's <code>name</code>, <code>slug</code>, and <code>directory</code> in the repository.
+            </p>
           </section>
 
           <section>
             <h2 style={{ fontSize: 24, fontWeight: 700, marginBottom: 16 }}>Custom Domains</h2>
             <p style={{ color: 'var(--text2)', lineHeight: 1.7, marginBottom: 16 }}>
-              You can connect a custom domain to any Deployify site. Navigate to your site's dashboard and select the "Domains" tab to configure your DNS settings. We automatically provision an SSL certificate for you.
+              You can connect a custom domain to any Deployify site. Navigate to your site's dashboard or the Domains page to configure DNS. After verifying DNS, add the hostname as a Firebase Hosting custom domain to route traffic and provision SSL.
             </p>
           </section>
         </div>
