@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { signInWithGoogle, signInWithGithub, signInWithEmail, signUpWithEmail, resetPasswordForEmail } from '../lib/supabase'
+import { signInWithGoogle, signInWithGithub, signInWithEmail, signUpWithEmail, resetPasswordForEmail } from '../lib/firebase'
 
 export default function AuthPage() {
   const [mode, setMode] = useState('signin') // signin | signup
@@ -37,9 +37,10 @@ export default function AuthPage() {
         if (error) throw error
         navigate('/dashboard')
       } else {
-        const { error } = await signUpWithEmail(email, password)
+        const { data, error } = await signUpWithEmail(email, password)
         if (error) throw error
-        setSuccess('Check your email to confirm your account.')
+        if (data?.user) navigate('/dashboard')
+        else setSuccess('Account created. Check your email to confirm your account.')
       }
     } catch (err) {
       setError(err.message)
@@ -66,18 +67,9 @@ export default function AuthPage() {
     setError('')
     setSuccess('')
     try {
-      // 1. Trigger Supabase reset flow
       const { error } = await resetPasswordForEmail(resetEmail)
       if (error) throw error
-
-      // 2. Custom notification via Resend for extra polish
-      // Note: In a real production environment, you'd usually trigger this from a Supabase Edge Function
-      // to keep your Resend API key secure.
-      import('../lib/email').then(({ sendPasswordResetEmail }) => {
-        sendPasswordResetEmail(resetEmail, `${window.location.origin}/reset-password`)
-      })
-
-      setSuccess('A reset link has been sent to your email via Resend.')
+      setSuccess('A reset link has been sent to your email.')
     } catch (err) {
       setError(err.message)
     } finally {

@@ -12,8 +12,9 @@ node_modules/
 .env.production
 .env.development
 
-# Supabase
-supabase/.temp/
+# Firebase
+.firebase/
+functions/*.log
 
 # OS files
 .DS_Store

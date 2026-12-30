@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../hooks/useAuth'
-import { supabase, signOut } from '../lib/supabase'
+import { deleteAccount as deleteFirebaseAccount, updateUserPassword } from '../lib/firebase'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '../context/ToastContext'
-import { getApiTokens, createApiToken, deleteApiToken } from '../lib/supabase'
+import { getApiTokens, createApiToken, deleteApiToken } from '../lib/firebase'
 
 export default function SettingsPage() {
   const { user } = useAuth()
@@ -80,16 +80,23 @@ export default function SettingsPage() {
     e.preventDefault()
     setSaving(true)
     setMsg('')
-    const { error } = await supabase.auth.updateUser({ password: newPassword })
+    const { error } = await updateUserPassword(newPassword)
     setSaving(false)
     setMsg(error ? error.message : 'Password updated!')
     if (!error) setNewPassword('')
   }
 
   const handleDeleteAccount = async () => {
-    if (!confirm('Delete your account? This permanently removes all your sites and data.')) return
-    await signOut()
-    navigate('/auth')
+    if (!confirm('Delete your account? This permanently removes all your sites, files, tokens, and data.')) return
+    setSaving(true)
+    try {
+      await deleteFirebaseAccount()
+      navigate('/auth')
+    } catch (error) {
+      addToast(`Account deletion failed: ${error.message}`, 'error')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -118,7 +125,7 @@ export default function SettingsPage() {
         </Card>
 
         {/* Password */}
-        {user?.app_metadata?.provider !== 'google' && (
+        {user?.firebaseUser?.providerData?.some((provider) => provider.providerId === 'password') && (
           <Card title="Security" isMobile={isMobile}>
             <form onSubmit={handlePasswordUpdate}>
               <label style={{ display: 'block', fontSize: 12, color: 'var(--text2)', marginBottom: 8, fontWeight: 600 }}>Update Password</label>
@@ -210,7 +217,7 @@ export default function SettingsPage() {
           <p style={{ fontSize: 13, color: 'var(--text3)', marginBottom: 24, lineHeight: 1.5 }}>
             Permanently delete your account and all associated data. This action cannot be undone.
           </p>
-          <button onClick={handleDeleteAccount} style={{
+          <button onClick={handleDeleteAccount} disabled={saving} style={{
             padding: '10px 20px', borderRadius: 12,
             background: 'var(--red)', border: 'none',
             color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer'

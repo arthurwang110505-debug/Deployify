@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../hooks/useAuth'
-import { getDeployments, rollbackToDeployment } from '../lib/supabase'
+import { getDeployments, rollbackToDeployment } from '../lib/firebase'
 import { useToast } from '../context/ToastContext'
 import { Helmet } from 'react-helmet-async'
 

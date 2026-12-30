@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { Helmet } from 'react-helmet-async'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell, BarChart, Bar } from 'recharts'
 import { useAuth } from '../hooks/useAuth'
-import { getSites, supabase } from '../lib/supabase'
+import { getSites, getPageViewsForSites } from '../lib/firebase'
 
 const COLORS = ['var(--accent)', 'var(--blue)', 'var(--yellow)', 'var(--red)', '#7209b7']
 
@@ -48,13 +48,7 @@ export default function AnalyticsPage() {
         }
         
         const slugs = sites.map(s => s.slug)
-        const { data: pvData, error } = await supabase
-          .from('page_views')
-          .select('created_at, site_slug')
-          .in('site_slug', slugs)
-          .order('created_at', { ascending: true })
-          
-        if (error) throw error
+        const pvData = await getPageViewsForSites(slugs, user.id)
         
         const siteCount = {}
         const dateStats = {}

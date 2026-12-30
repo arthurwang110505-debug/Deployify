@@ -1,0 +1,11 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /sites/{slug}/{allPaths=**} {
+      // Deployed sites are public; only the site owner can change their files.
+      allow read: if true;
+      allow write: if request.auth != null
+        && firestore.get(/databases/(default)/documents/sites/$(slug)).data.user_id == request.auth.uid;
+    }
+  }
+}

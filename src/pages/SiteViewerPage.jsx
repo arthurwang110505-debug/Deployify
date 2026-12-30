@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { useParams, useSearchParams, Link } from 'react-router-dom'
+import { getDeploymentBaseUrl, getFunctionsUrl, getSiteBaseUrl } from '../lib/firebase'
 
 export default function SiteViewerPage() {
   const { slug } = useParams()
+  const [searchParams] = useSearchParams()
+  const deploymentId = searchParams.get('deployment')
   const [htmlContent, setHtmlContent] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -11,35 +13,28 @@ export default function SiteViewerPage() {
   useEffect(() => {
     async function fetchSite() {
       try {
-        // Construct the base URL for this specific site
-        const baseUrl = `https://${import.meta.env.VITE_SUPABASE_URL.split('//')[1]}/storage/v1/object/public/deployify-sites/sites/${slug}/`
-        const indexUrl = `${baseUrl}index.html`
+        if (!/^[a-z0-9-]+$/i.test(slug)) throw new Error('Invalid site slug.')
+        const baseUrl = deploymentId ? getDeploymentBaseUrl(slug, deploymentId) : getSiteBaseUrl(slug)
+        const indexUrl = `${baseUrl}index.html?preview=1`
+        const trackingUrl = getFunctionsUrl('trackPageView')
 
         const response = await fetch(indexUrl)
-        
-        if (!response.ok) {
-          throw new Error('Site not found or could not be loaded.')
-        }
-
+        if (!response.ok) throw new Error('Site not found or could not be loaded.')
         let html = await response.text()
 
-        // Analytics Tracking Script
         const trackingScript = `
 <script>
   window.addEventListener('load', () => {
-    fetch('https://${import.meta.env.VITE_SUPABASE_URL.split('//')[1]}/rest/v1/page_views', {
+    fetch(${JSON.stringify(trackingUrl)}, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': '${import.meta.env.VITE_SUPABASE_ANON_KEY}'
-      },
-      body: JSON.stringify({ site_slug: '${slug}', url: window.location.href, user_agent: navigator.userAgent })
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ site_slug: ${JSON.stringify(slug)}, url: window.location.href, user_agent: navigator.userAgent })
     }).catch(e => console.error('Tracking failed', e));
   });
 </script>
 `
 
-        // Inject the <base> tag right after <head> so relative assets load from Supabase
+        // Relative assets are served by the same Firebase site endpoint.
         const baseTag = `<base href="${baseUrl}">`
         
         if (html.toLowerCase().includes('<head>')) {
@@ -57,7 +52,7 @@ export default function SiteViewerPage() {
     }
 
     fetchSite()
-  }, [slug])
+  }, [slug, deploymentId])
 
   if (loading) {
     return (

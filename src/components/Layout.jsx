@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-import { signOut } from '../lib/supabase'
+import { signOut } from '../lib/firebase'
 
 const NAV = [
   { to: '/dashboard', label: 'Sites', icon: GridIcon },

@@ -21,7 +21,7 @@ In the Dashboard, click the **"New Project"** button. You'll have three options:
 - **CLI Deployment**: (New!) Deploy directly from your terminal using our professional CLI tool.
 
 ## 3. Configure and Launch
-Enter a **Project Name** and a unique **URL Slug**. Click **"Deploy"**, and our system will handle the rest. Your files will be uploaded to Supabase Storage and served instantly.
+Enter a **Project Name** and a unique **URL Slug**. Click **"Deploy"**, and our system will handle the rest. Your files will be uploaded to Firebase Storage and served instantly.
 
 ### Pro Tip: Analytics
 Once your site is live, visit the **Analytics** tab in the site detail panel to see live traffic data!

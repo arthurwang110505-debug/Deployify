@@ -1,10 +1,8 @@
 # Deployify CLI 🚀
 
-The official Command Line Interface for [Deployify](https://deployify.vercel.app). Deploy your static websites instantly from your terminal.
+The official command-line interface for [Deployify](https://deployify-wheat.vercel.app). Deploy static websites from your terminal using the Firebase backend.
 
 ## Installation
-
-You can run Deployify directly using `npx`:
 
 ```bash
 npx deployify-cli-official <command>
@@ -16,37 +14,57 @@ Or install it globally:
 npm install -g deployify-cli-official
 ```
 
+## Configuration
+
+Set the base URL of your deployed Firebase Functions before deploying:
+
+```bash
+export DEPLOYIFY_API_URL="https://us-central1-YOUR_PROJECT_ID.cloudfunctions.net"
+```
+
+You can instead add an `apiUrl` field to `deployify.json` or enter the URL during CLI login.
+
 ## Quick Start
 
 ### 1. Login
-Authenticate your CLI with your Deployify account using your API Key (found in your Settings page).
+
+Authenticate your CLI with the API token created in Deployify Settings:
 
 ```bash
-deployify login <your-api-key>
+deployify login
 ```
 
-### 2. Initialize
-Prepare your project for deployment. This will create a `deployify.json` config file in your current directory.
+### 2. Deploy
+
+Prepare a `deployify.json` file interactively, then upload your build:
 
 ```bash
-deployify init "My Awesome Project" "my-project-slug"
+deployify deploy --dir=dist
 ```
 
-### 3. Deploy
-Upload your current directory to Deployify.
+The CLI sends a ZIP archive to the Firebase `deploy` function. The function validates the API token, extracts the archive, writes the files to Firebase Storage, and creates the site and deployment records in Firestore.
+
+For GitHub Actions or another CI provider, authenticate with environment variables instead of an interactive login:
 
 ```bash
-deployify deploy
+export DEPLOYIFY_TOKEN="your-api-token"
+export DEPLOYIFY_API_URL="https://us-central1-YOUR_PROJECT_ID.cloudfunctions.net"
+npx deployify-cli-official deploy --dir=dist
 ```
+
+Keep `deployify.json` in the repository with the site's `name`, `slug`, and `directory`.
 
 ## Commands
 
 | Command | Description |
 | --- | --- |
-| `login <key>` | Authenticate the CLI with your personal API Key. |
-| `init <name> <slug>` | Initialize a new project with a name and URL slug. |
-| `deploy` | Zip and upload the current directory to the edge. |
+| `login` | Authenticate the CLI with your personal API token. |
+| `deploy [--dir=dist]` | Zip and upload a project through Firebase Functions. |
+
+## Required Firebase setup
+
+Deploy the Functions in `functions/`, enable Firebase Authentication and Firestore, and configure Firebase Storage. See the root `README.md` and the included `firestore.rules` and `storage.rules` files.
 
 ## License
 
-MIT © [Deployify](https://deployify.vercel.app)
+MIT © [Deployify](https://deployify-wheat.vercel.app)

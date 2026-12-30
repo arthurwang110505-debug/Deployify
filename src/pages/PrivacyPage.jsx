@@ -84,7 +84,7 @@ export default function PrivacyPage() {
                 borderRadius: 'var(--radius)',
                 fontSize: 14
               }}>
-                <span style={{ color: 'var(--accent)', fontWeight: 700 }}>Note:</span> All user deployments are stored securely using <strong>Supabase Storage</strong> with strict RLS (Row Level Security) policies to ensure only you can access your project files.
+                <span style={{ color: 'var(--accent)', fontWeight: 700 }}>Note:</span> All user deployments are stored securely using <strong>Firebase Storage</strong> with security rules to ensure only you can change your project files.
               </div>
             </section>
           </div>

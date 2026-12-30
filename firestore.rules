@@ -1,0 +1,98 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function owns(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function ownsSite(database, siteId) {
+      return signedIn() && get(/databases/$(database)/documents/sites/$(siteId)).data.user_id == request.auth.uid;
+    }
+
+    match /sites/{siteId} {
+      // Permit owner reads and existence checks for a new slug. Do not expose
+      // another user's existing site through the uniqueness check.
+      allow get: if signedIn() && (
+        !exists(/databases/$(database)/documents/sites/$(siteId)) ||
+        get(/databases/$(database)/documents/sites/$(siteId)).data.user_id == request.auth.uid
+      );
+      allow list: if signedIn() && owns(resource.data.user_id);
+      allow create: if signedIn() && owns(request.resource.data.user_id)
+        && request.resource.data.slug == siteId;
+      allow update: if signedIn() && owns(resource.data.user_id)
+        && owns(request.resource.data.user_id)
+        && request.resource.data.slug == siteId;
+      allow delete: if signedIn() && owns(resource.data.user_id);
+    }
+
+    match /deployments/{documentId} {
+      allow read: if signedIn() && owns(resource.data.user_id);
+      allow create: if signedIn() && owns(request.resource.data.user_id)
+        && ownsSite(database, request.resource.data.site_id);
+      allow update: if signedIn() && owns(resource.data.user_id)
+        && owns(request.resource.data.user_id)
+        && ownsSite(database, request.resource.data.site_id);
+      allow delete: if signedIn() && owns(resource.data.user_id);
+    }
+
+    match /env_vars/{documentId} {
+      allow read: if signedIn() && owns(resource.data.user_id);
+      allow create: if signedIn() && owns(request.resource.data.user_id)
+        && ownsSite(database, request.resource.data.site_id);
+      allow update: if signedIn() && owns(resource.data.user_id)
+        && owns(request.resource.data.user_id)
+        && ownsSite(database, request.resource.data.site_id);
+      allow delete: if signedIn() && owns(resource.data.user_id);
+    }
+
+    match /domains/{documentId} {
+      allow read: if signedIn() && owns(resource.data.user_id);
+      allow create: if signedIn() && owns(request.resource.data.user_id)
+        && ownsSite(database, request.resource.data.site_id);
+      allow update: if signedIn() && owns(resource.data.user_id)
+        && owns(request.resource.data.user_id)
+        && ownsSite(database, request.resource.data.site_id);
+      allow delete: if signedIn() && owns(resource.data.user_id);
+    }
+
+    match /api_tokens/{documentId} {
+      allow read: if signedIn() && owns(resource.data.user_id);
+      allow create: if signedIn() && owns(request.resource.data.user_id);
+      allow update: if signedIn() && owns(resource.data.user_id)
+        && owns(request.resource.data.user_id);
+      allow delete: if signedIn() && owns(resource.data.user_id);
+    }
+
+    match /page_views/{documentId} {
+      allow read: if signedIn() && owns(resource.data.user_id);
+      allow create: if signedIn() && owns(request.resource.data.user_id)
+        && ownsSite(database, request.resource.data.site_slug);
+      allow update: if signedIn() && owns(resource.data.user_id)
+        && owns(request.resource.data.user_id)
+        && ownsSite(database, request.resource.data.site_slug);
+      allow delete: if signedIn() && owns(resource.data.user_id);
+    }
+
+    match /teams/{teamId} {
+      allow read: if signedIn() && (
+        resource.data.owner_id == request.auth.uid ||
+        (request.auth.token.email_verified == true
+          && request.auth.token.email != null
+          && request.auth.token.email in resource.data.member_emails)
+      );
+      allow create: if signedIn() && request.resource.data.owner_id == request.auth.uid;
+      allow update: if signedIn() && resource.data.owner_id == request.auth.uid
+        && request.resource.data.owner_id == request.auth.uid;
+      allow delete: if signedIn() && resource.data.owner_id == request.auth.uid;
+    }
+
+    // Contact messages are written only by the trusted callable function.
+    match /contact_messages/{documentId} {
+      allow read, write: if false;
+    }
+  }
+}
