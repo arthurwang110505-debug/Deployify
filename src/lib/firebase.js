@@ -104,14 +104,22 @@ export function getGitHubAccessToken() {
   return window.sessionStorage.getItem(GITHUB_TOKEN_KEY)
 }
 
-export async function handleFirebaseRedirect() {
-  try {
-    const result = await getRedirectResult(auth)
-    if (result) saveGitHubToken(result)
-  } catch (error) {
-    // The auth state listener still reports redirect errors to the user.
-    console.error('Firebase redirect sign-in failed:', error)
+let firebaseRedirectPromise
+
+export function handleFirebaseRedirect() {
+  if (!firebaseRedirectPromise) {
+    firebaseRedirectPromise = (async () => {
+      try {
+        const result = await getRedirectResult(auth)
+        if (result) saveGitHubToken(result)
+        return result
+      } catch (error) {
+        console.error('Firebase redirect sign-in failed:', error)
+        return null
+      }
+    })()
   }
+  return firebaseRedirectPromise
 }
 
 async function signInWithProvider(provider, isGitHub = false) {

@@ -31,7 +31,6 @@ export function useAuth() {
 
   useEffect(() => {
     let active = true
-    handleFirebaseRedirect()
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       if (!active) return
       setUser(normalizeUser(firebaseUser))
@@ -41,6 +40,16 @@ export function useAuth() {
       if (!active) return
       setUser(null)
       setLoading(false)
+    })
+
+    const completeRedirect = async () => {
+      const result = await handleFirebaseRedirect()
+      if (!active || !result?.user) return
+      setUser(normalizeUser(result.user))
+      setLoading(false)
+    }
+    completeRedirect().catch((error) => {
+      console.error('Firebase redirect completion failed:', error)
     })
 
     return () => {

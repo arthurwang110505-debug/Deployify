@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { signInWithGoogle, signInWithGithub, signInWithEmail, signUpWithEmail, resetPasswordForEmail } from '../lib/firebase'
+import { useAuth } from '../hooks/useAuth'
 
 export default function AuthPage() {
   const [mode, setMode] = useState('signin') // signin | signup
@@ -12,6 +13,13 @@ export default function AuthPage() {
   const [showForgot, setShowForgot] = useState(false)
   const [resetEmail, setResetEmail] = useState('')
   const navigate = useNavigate()
+  const { user, loading: authLoading } = useAuth()
+
+  useEffect(() => {
+    if (!authLoading && user) {
+      navigate('/dashboard', { replace: true })
+    }
+  }, [authLoading, navigate, user])
 
   const validateEmail = (email) => {
     return /\S+@\S+\.\S+/.test(email)
@@ -35,11 +43,11 @@ export default function AuthPage() {
       if (mode === 'signin') {
         const { error } = await signInWithEmail(email, password)
         if (error) throw error
-        navigate('/dashboard')
+        navigate('/dashboard', { replace: true })
       } else {
         const { data, error } = await signUpWithEmail(email, password)
         if (error) throw error
-        if (data?.user) navigate('/dashboard')
+        if (data?.user) navigate('/dashboard', { replace: true })
         else setSuccess('Account created. Check your email to confirm your account.')
       }
     } catch (err) {
@@ -49,17 +57,23 @@ export default function AuthPage() {
     }
   }
 
-  const handleGoogle = async () => {
+  const handleProvider = async (signIn) => {
+    setLoading(true)
     setError('')
-    const { error } = await signInWithGoogle()
-    if (error) setError(error.message)
+    setSuccess('')
+    try {
+      const { data, error } = await signIn()
+      if (error) throw error
+      if (data?.user) navigate('/dashboard', { replace: true })
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const handleGithub = async () => {
-    setError('')
-    const { error } = await signInWithGithub()
-    if (error) setError(error.message)
-  }
+  const handleGoogle = () => handleProvider(signInWithGoogle)
+  const handleGithub = () => handleProvider(signInWithGithub)
 
   const handleForgot = async (e) => {
     e.preventDefault()
